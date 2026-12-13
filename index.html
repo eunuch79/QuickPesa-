@@ -26,9 +26,8 @@
         </div>
     </header>
 
-
     <!-- ACCOUNT BALANCE -->
-    <section class="account-card">
+    <section class="account-card" id="account">
         <div>
             <p class="eyebrow">DEMO BALANCE</p>
             <h1>KSh <span id="balance">10,000.00</span></h1>
@@ -40,9 +39,8 @@
         </button>
     </section>
 
-
     <!-- MARKET SECTION -->
-    <section class="market-card">
+    <section class="market-card" id="markets">
 
         <div class="market-heading">
             <div>
@@ -58,7 +56,6 @@
                 </span>
             </div>
         </div>
-
 
         <!-- PRICE CHART -->
         <div class="chart-wrap">
@@ -108,7 +105,6 @@
             </svg>
         </div>
 
-
         <div class="chart-footer">
             <span>SIMULATED MARKET</span>
 
@@ -122,7 +118,6 @@
 
     </section>
 
-
     <!-- TRADE SECTION -->
     <section class="trade-card">
 
@@ -130,7 +125,6 @@
             <h2>Place your trade</h2>
             <span class="demo-pill">DEMO</span>
         </div>
-
 
         <!-- AMOUNT -->
         <label class="field-label" for="stake">
@@ -149,7 +143,6 @@
                 placeholder="Enter amount">
         </div>
 
-
         <!-- QUICK AMOUNTS -->
         <div class="quick-amounts">
             <button type="button" data-amount="100">100</button>
@@ -157,7 +150,6 @@
             <button type="button" data-amount="500">500</button>
             <button type="button" data-amount="1000">1,000</button>
         </div>
-
 
         <!-- DURATION -->
         <label class="field-label duration-label" for="duration">
@@ -171,7 +163,6 @@
             <option value="300">5 Minutes</option>
         </select>
 
-
         <!-- PAYOUT -->
         <div class="quote-row">
             <span>Illustrative payout rate</span>
@@ -182,7 +173,6 @@
             Demo calculation only. The displayed payout rate is
             illustrative and is not a real trading offer.
         </p>
-
 
         <!-- BUY AND SELL -->
         <div class="trade-actions">
@@ -207,13 +197,11 @@
 
         </div>
 
-
         <div id="tradeMessage" class="trade-message">
             Choose BUY or SELL to start a demo trade.
         </div>
 
     </section>
-
 
     <!-- HISTORY -->
     <section class="history-card" id="history">
@@ -235,7 +223,6 @@
 
     </section>
 
-
     <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav">
 
@@ -249,7 +236,7 @@
             <span>History</span>
         </a>
 
-        <a href="#trade" class="nav-item">
+        <a href="#markets" class="nav-item">
             <span class="nav-icon">↗</span>
             <span>Markets</span>
         </a>
@@ -261,15 +248,12 @@
 
     </nav>
 
-
     <!-- NOTIFICATION -->
     <div id="toast" class="toast"></div>
 
 </div>
 
-
 <script src="script.js"></script>
 
 </body>
-          </html>
-          
+</html>
