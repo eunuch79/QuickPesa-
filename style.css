@@ -23,9 +23,7 @@ body {
     min-height: 100vh;
 }
 
-button,
-input,
-select {
+button, input, select {
     font: inherit;
 }
 
@@ -162,6 +160,23 @@ button {
     margin-bottom: 4px;
 }
 
+.market-select {
+    display: block;
+    width: 145px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--blue);
+    font-size: 19px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    padding: 0;
+}
+
+.market-select:focus {
+    outline: none;
+}
+
 .market-subtitle {
     font-size: 11px;
     color: var(--muted);
@@ -219,6 +234,7 @@ button {
     inset: 0;
     width: 100%;
     height: 100%;
+    overflow: visible;
 }
 
 .chart-footer {
@@ -459,12 +475,13 @@ button {
 }
 
 .history-item {
-    display: flex;
+    display: grid;
+    grid-template-columns: 55px 1fr auto;
     align-items: center;
-    justify-content: space-between;
+    gap: 8px;
     padding: 12px 0;
     border-top: 1px solid var(--border);
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .history-side {
@@ -481,9 +498,38 @@ button {
     background: transparent;
 }
 
+.history-details {
+    min-width: 0;
+}
+
+.history-details strong {
+    display: block;
+    font-size: 12px;
+}
+
+.history-details small {
+    display: block;
+    color: var(--muted);
+    margin-top: 4px;
+    font-size: 9px;
+    overflow-wrap: anywhere;
+}
+
 .history-result {
     text-align: right;
     font-weight: 700;
+}
+
+.history-result.win {
+    color: var(--green);
+}
+
+.history-result.loss {
+    color: var(--red);
+}
+
+.history-result.tie {
+    color: var(--blue);
 }
 
 .history-result small {
@@ -574,5 +620,4 @@ button {
         bottom: 20px;
         border-radius: 0 0 18px 18px;
     }
-  }
-  
+    }
