@@ -1,30 +1,32 @@
 
 * {
-    box-sizing: border-box;
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
 }
 
 :root {
     --blue: #174C9C;
+    --blue-dark: #103B7A;
     --green: #16865A;
     --red: #D94343;
-    --background: #F7F9FC;
+    --text: #17243A;
+    --muted: #778399;
+    --background: #F3F6FB;
     --white: #FFFFFF;
-    --text: #14243A;
-    --muted: #7B8798;
-    --border: #E8EDF4;
+    --border: #E5EAF2;
 }
 
 body {
     font-family: Arial, Helvetica, sans-serif;
     background: var(--background);
     color: var(--text);
-    min-height: 100vh;
 }
 
-button, input, select {
-    font: inherit;
+button,
+input,
+select {
+    font-family: inherit;
 }
 
 button {
@@ -33,20 +35,19 @@ button {
 
 .app-shell {
     width: 100%;
-    max-width: 480px;
+    max-width: 520px;
     min-height: 100vh;
-    margin: auto;
-    padding: 0 16px 95px;
-    background: var(--background);
+    margin: 0 auto;
+    padding: 16px 15px 100px;
 }
 
 /* HEADER */
 
 .topbar {
-    height: 68px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    margin-bottom: 18px;
 }
 
 .brand {
@@ -56,14 +57,15 @@ button {
 }
 
 .brand-mark {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 38px;
+    height: 38px;
     background: var(--blue);
     color: white;
-    display: grid;
-    place-items: center;
-    font-size: 22px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
     font-weight: 800;
 }
 
@@ -74,47 +76,66 @@ button {
 }
 
 .brand-name span {
-    color: var(--green);
+    color: #26364D;
 }
+
+/* DEMO / REAL SWITCH */
 
 .account-switch {
     display: flex;
     align-items: center;
-    gap: 6px;
-    background: #E8F1FC;
-    color: var(--blue);
-    padding: 8px 10px;
-    border-radius: 20px;
-    font-size: 10px;
+    background: #E8EEF8;
+    border-radius: 9px;
+    padding: 4px;
+    gap: 3px;
+}
+
+.mode-btn {
+    border: none;
+    background: transparent;
+    color: #66758C;
+    padding: 9px 12px;
+    border-radius: 7px;
+    font-size: 11px;
     font-weight: 800;
+    transition: 0.2s ease;
 }
 
-.status-dot {
-    width: 7px;
-    height: 7px;
-    background: var(--green);
-    border-radius: 50%;
+.mode-btn.active {
+    background: var(--blue);
+    color: white;
+    box-shadow: 0 2px 6px rgba(23, 76, 156, 0.2);
 }
 
-/* BALANCE */
+.mode-btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+/* ACCOUNT CARD */
 
 .account-card {
-    background: linear-gradient(125deg, #174C9C, #2568BB);
+    background: linear-gradient(120deg, #174C9C, #2769BA);
     color: white;
     padding: 21px;
-    border-radius: 17px;
+    border-radius: 16px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    box-shadow: 0 5px 16px rgba(23, 76, 156, 0.15);
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 15px;
+    box-shadow: 0 7px 18px rgba(23, 76, 156, 0.13);
 }
 
 .eyebrow {
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1px;
-    opacity: 0.75;
     margin-bottom: 8px;
+}
+
+.account-card .eyebrow {
+    color: #D6E6FF;
 }
 
 .account-card h1 {
@@ -124,62 +145,63 @@ button {
 
 .account-subtitle {
     font-size: 11px;
-    opacity: 0.8;
+    color: #DCE9FA;
 }
 
 .deposit-btn {
-    border: 1px solid rgba(255,255,255,0.5);
-    background: rgba(255,255,255,0.12);
-    color: white;
-    padding: 9px 10px;
+    border: none;
+    background: white;
+    color: var(--blue);
+    padding: 11px 12px;
     border-radius: 8px;
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 800;
+    white-space: nowrap;
+    opacity: 0.9;
 }
 
-/* MARKET */
+/* GENERAL CARDS */
 
 .market-card,
 .trade-card,
 .history-card {
-    background: var(--white);
-    border: 1px solid var(--border);
-    border-radius: 16px;
+    background: white;
+    border-radius: 15px;
     padding: 17px;
-    margin-top: 16px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
 }
+
+/* MARKET */
 
 .market-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
 }
 
-.market-heading h2 {
-    font-size: 19px;
-    margin-bottom: 4px;
+.market-heading .eyebrow {
+    color: var(--muted);
 }
 
 .market-select {
-    display: block;
-    width: 145px;
     border: none;
     outline: none;
-    background: transparent;
     color: var(--blue);
     font-size: 19px;
     font-weight: 800;
-    margin-bottom: 4px;
-    padding: 0;
-}
-
-.market-select:focus {
-    outline: none;
+    background: transparent;
+    padding: 3px 22px 3px 0;
+    max-width: 170px;
 }
 
 .market-subtitle {
+    display: block;
     font-size: 11px;
     color: var(--muted);
+    margin-top: 4px;
 }
 
 .market-price-box {
@@ -187,12 +209,13 @@ button {
 }
 
 .market-price-box h2 {
-    font-size: 19px;
+    font-size: 20px;
+    margin-bottom: 5px;
 }
 
 .market-change {
-    color: var(--green);
     font-size: 11px;
+    color: var(--green);
     font-weight: 700;
 }
 
@@ -200,33 +223,30 @@ button {
 
 .chart-wrap {
     position: relative;
-    height: 190px;
-    margin-top: 20px;
+    height: 210px;
+    width: 100%;
     overflow: hidden;
-    background:
-        repeating-linear-gradient(
-            to bottom,
-            transparent 0,
-            transparent 46px,
-            #EDF1F6 47px
-        );
+    background: #FAFCFF;
+    border-radius: 8px;
 }
 
 .chart-grid {
     position: absolute;
-    left: 0;
-    top: 0;
-    height: 100%;
+    inset: 0;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    z-index: 1;
+    padding: 9px 7px;
     pointer-events: none;
+    z-index: 1;
 }
 
 .chart-grid span {
+    display: block;
+    border-bottom: 1px dashed #E5EAF2;
+    color: #9AA6B8;
     font-size: 9px;
-    color: #9AA5B3;
+    padding-bottom: 3px;
 }
 
 #priceChart {
@@ -241,36 +261,38 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 14px;
+    margin-top: 13px;
+    gap: 8px;
 }
 
 .chart-footer > span {
     color: var(--muted);
     font-size: 9px;
     font-weight: 800;
+    letter-spacing: 0.5px;
 }
 
 .timeframe {
     display: flex;
-    gap: 5px;
+    gap: 4px;
 }
 
 .timeframe button {
-    background: transparent;
     border: none;
-    color: var(--muted);
-    font-size: 10px;
-    padding: 6px;
+    background: #F0F3F8;
+    color: #66758C;
+    padding: 6px 9px;
     border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
 }
 
 .timeframe button.selected {
-    background: #E8F1FC;
-    color: var(--blue);
-    font-weight: 800;
+    background: var(--blue);
+    color: white;
 }
 
-/* TRADE FORM */
+/* TRADE SECTION */
 
 .section-title-row {
     display: flex;
@@ -281,87 +303,88 @@ button {
 
 .section-title-row h2 {
     font-size: 16px;
+    font-weight: 800;
 }
 
 .demo-pill {
-    background: #E8F1FC;
+    background: #E8F1FF;
     color: var(--blue);
+    padding: 6px 10px;
+    border-radius: 20px;
     font-size: 9px;
     font-weight: 800;
-    padding: 6px 9px;
-    border-radius: 20px;
 }
 
 .field-label {
     display: block;
     font-size: 12px;
     font-weight: 700;
-    margin-bottom: 9px;
+    margin-bottom: 8px;
 }
 
 .amount-input-wrap {
-    height: 49px;
-    border: 1px solid var(--border);
-    background: #FAFBFD;
-    border-radius: 9px;
     display: flex;
     align-items: center;
-    padding: 0 12px;
-    gap: 10px;
+    gap: 9px;
+    height: 47px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #FAFCFF;
 }
 
-.amount-input-wrap span {
-    color: var(--muted);
+.amount-input-wrap > span {
+    color: var(--blue);
+    font-weight: 800;
     font-size: 13px;
-    font-weight: 700;
 }
 
 .amount-input-wrap input {
     width: 100%;
+    height: 100%;
     border: none;
     outline: none;
     background: transparent;
     color: var(--text);
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
 }
 
 .quick-amounts {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin-top: 10px;
+    gap: 7px;
+    margin: 10px 0 18px;
 }
 
 .quick-amounts button {
-    background: white;
     border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 9px 4px;
+    background: white;
     color: var(--blue);
+    padding: 9px 4px;
+    border-radius: 7px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
 }
 
-.quick-amounts button:active {
-    background: #E8F1FC;
+.quick-amounts button:hover {
+    background: #EEF4FF;
 }
 
 .duration-label {
-    margin-top: 20px;
+    margin-bottom: 8px;
 }
 
 #duration {
     width: 100%;
-    height: 46px;
+    height: 45px;
+    padding: 0 12px;
     border: 1px solid var(--border);
     border-radius: 9px;
-    padding: 0 12px;
-    background: #FAFBFD;
+    background: #FAFCFF;
     color: var(--text);
-    outline: none;
     font-size: 13px;
-    font-weight: 600;
+    outline: none;
 }
 
 /* PAYOUT */
@@ -370,8 +393,12 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 18px;
+    margin-top: 17px;
     font-size: 12px;
+}
+
+.quote-row span {
+    color: var(--muted);
 }
 
 .quote-row strong {
@@ -380,144 +407,111 @@ button {
 }
 
 .risk-note {
-    color: var(--muted);
     font-size: 10px;
     line-height: 1.5;
+    color: var(--muted);
     margin-top: 7px;
 }
 
-/* BUY AND SELL */
+/* BUY / SELL */
 
 .trade-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 19px;
+    gap: 10px;
+    margin-top: 17px;
 }
 
 .trade-button {
-    height: 52px;
+    height: 49px;
     border: none;
-    border-radius: 10px;
+    border-radius: 9px;
     color: white;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 800;
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
     gap: 8px;
-    transition: opacity 0.2s, transform 0.2s;
+    transition: 0.2s ease;
 }
 
-.trade-button:active {
-    transform: scale(0.97);
-}
-
-.trade-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.buy {
+.trade-button.buy {
     background: var(--green);
 }
 
-.sell {
+.trade-button.sell {
     background: var(--red);
 }
 
+.trade-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .trade-message {
-    background: #F2F6FB;
+    text-align: center;
+    padding: 12px 5px 0;
     color: var(--muted);
-    border-radius: 8px;
-    padding: 11px;
     font-size: 11px;
     line-height: 1.5;
-    margin-top: 13px;
-    text-align: center;
 }
 
 /* HISTORY */
 
-.history-card {
-    margin-bottom: 20px;
-}
-
 .history-count {
-    background: #EEF2F7;
+    background: #EEF3FA;
     color: var(--blue);
-    padding: 5px 9px;
-    border-radius: 20px;
     font-size: 11px;
     font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 20px;
 }
 
 .empty-history {
     text-align: center;
-    padding: 25px 10px;
+    padding: 22px 10px;
 }
 
 .empty-icon {
-    font-size: 30px;
-    color: #9AA9BC;
-    margin-bottom: 8px;
+    font-size: 26px;
+    color: var(--blue);
+    margin-bottom: 9px;
 }
 
 .empty-history p {
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 800;
     margin-bottom: 5px;
 }
 
 .empty-history span {
-    color: var(--muted);
     font-size: 11px;
+    color: var(--muted);
 }
 
 .history-item {
     display: grid;
-    grid-template-columns: 55px 1fr auto;
-    align-items: center;
+    grid-template-columns: 1fr auto;
     gap: 8px;
     padding: 12px 0;
-    border-top: 1px solid var(--border);
-    font-size: 11px;
-}
-
-.history-side {
-    font-weight: 800;
-}
-
-.history-side.buy {
-    color: var(--green);
-    background: transparent;
-}
-
-.history-side.sell {
-    color: var(--red);
-    background: transparent;
-}
-
-.history-details {
-    min-width: 0;
-}
-
-.history-details strong {
-    display: block;
+    border-bottom: 1px solid var(--border);
     font-size: 12px;
 }
 
-.history-details small {
-    display: block;
+.history-item:last-child {
+    border-bottom: none;
+}
+
+.history-details {
     color: var(--muted);
-    margin-top: 4px;
-    font-size: 9px;
-    overflow-wrap: anywhere;
+    font-size: 10px;
+    margin-top: 5px;
 }
 
 .history-result {
+    font-weight: 800;
     text-align: right;
-    font-weight: 700;
 }
 
 .history-result.win {
@@ -529,14 +523,7 @@ button {
 }
 
 .history-result.tie {
-    color: var(--blue);
-}
-
-.history-result small {
-    display: block;
     color: var(--muted);
-    font-weight: 400;
-    margin-top: 4px;
 }
 
 /* BOTTOM NAVIGATION */
@@ -547,26 +534,27 @@ button {
     left: 50%;
     transform: translateX(-50%);
     width: 100%;
-    max-width: 480px;
+    max-width: 520px;
     height: 70px;
     background: white;
     border-top: 1px solid var(--border);
     display: grid;
     grid-template-columns: repeat(4, 1fr);
+    align-items: center;
     z-index: 10;
     padding-bottom: env(safe-area-inset-bottom);
 }
 
 .nav-item {
     text-decoration: none;
-    color: #8C98A8;
+    color: #8995A8;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 4px;
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .nav-icon {
@@ -581,43 +569,28 @@ button {
 
 .toast {
     position: fixed;
-    left: 50%;
     bottom: 85px;
-    transform: translateX(-50%) translateY(15px);
-    background: #14243A;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #17243A;
     color: white;
     padding: 12px 18px;
-    border-radius: 9px;
+    border-radius: 8px;
     font-size: 12px;
+    z-index: 20;
     opacity: 0;
     pointer-events: none;
-    transition: 0.25s;
-    z-index: 20;
-    width: max-content;
-    max-width: 90%;
-    text-align: center;
+    transition: opacity 0.2s ease;
 }
 
 .toast.show {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
 }
 
-/* LARGER SCREENS */
+/* DESKTOP */
 
-@media (min-width: 600px) {
-    body {
-        padding: 20px 0;
-    }
-
+@media (min-width: 700px) {
     .app-shell {
-        border-radius: 18px;
-        border: 1px solid var(--border);
-        overflow: hidden;
+        padding-top: 25px;
     }
-
-    .bottom-nav {
-        bottom: 20px;
-        border-radius: 0 0 18px 18px;
-    }
-    }
+}
