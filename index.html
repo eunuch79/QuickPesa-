@@ -45,8 +45,19 @@
         <div class="market-heading">
             <div>
                 <p class="eyebrow">TRADING MARKET</p>
-                <h2>EUR/USD</h2>
-                <span class="market-subtitle">Euro / US Dollar</span>
+
+                <select id="marketSelect" class="market-select">
+                    <option value="EUR/USD">EUR/USD</option>
+                    <option value="GBP/USD">GBP/USD</option>
+                    <option value="USD/JPY">USD/JPY</option>
+                    <option value="AUD/USD">AUD/USD</option>
+                    <option value="USD/CHF">USD/CHF</option>
+                    <option value="EUR/GBP">EUR/GBP</option>
+                </select>
+
+                <span class="market-subtitle" id="marketSubtitle">
+                    Euro / US Dollar
+                </span>
             </div>
 
             <div class="market-price-box">
@@ -57,51 +68,20 @@
             </div>
         </div>
 
-        <!-- PRICE CHART -->
+        <!-- CANDLESTICK CHART -->
         <div class="chart-wrap">
             <div class="chart-grid">
-                <span>1.0860</span>
-                <span>1.0850</span>
-                <span>1.0840</span>
-                <span>1.0830</span>
+                <span id="grid1">1.0860</span>
+                <span id="grid2">1.0850</span>
+                <span id="grid3">1.0840</span>
+                <span id="grid4">1.0830</span>
             </div>
 
             <svg id="priceChart"
                  viewBox="0 0 600 220"
                  preserveAspectRatio="none"
                  role="img"
-                 aria-label="Illustrative simulated price chart">
-
-                <defs>
-                    <linearGradient id="chartFill"
-                        x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%"
-                              stop-color="#16865A"
-                              stop-opacity="0.25"/>
-                        <stop offset="100%"
-                              stop-color="#16865A"
-                              stop-opacity="0"/>
-                    </linearGradient>
-                </defs>
-
-                <path id="chartArea"
-                    d="M0 150 L50 130 L100 145 L150 95
-                       L200 115 L250 80 L300 110
-                       L350 65 L400 85 L450 45
-                       L500 75 L550 35 L600 50
-                       L600 220 L0 220 Z"
-                    fill="url(#chartFill)"/>
-
-                <path id="chartLine"
-                    d="M0 150 L50 130 L100 145 L150 95
-                       L200 115 L250 80 L300 110
-                       L350 65 L400 85 L450 45
-                       L500 75 L550 35 L600 50"
-                    fill="none"
-                    stroke="#16865A"
-                    stroke-width="4"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"/>
+                 aria-label="Simulated Japanese candlestick chart">
             </svg>
         </div>
 
@@ -109,10 +89,10 @@
             <span>SIMULATED MARKET</span>
 
             <div class="timeframe">
-                <button type="button" class="selected">1M</button>
-                <button type="button">5M</button>
-                <button type="button">15M</button>
-                <button type="button">1H</button>
+                <button type="button" class="selected" data-timeframe="1">1M</button>
+                <button type="button" data-timeframe="5">5M</button>
+                <button type="button" data-timeframe="15">15M</button>
+                <button type="button" data-timeframe="60">1H</button>
             </div>
         </div>
 
