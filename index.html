@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090d19">
-  <title>QuickPesa - Trading</title>
+  <title>QuickPesa</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -18,16 +18,16 @@
     <div class="brand">QUICK<span>PESA</span></div>
 
     <div class="header-actions">
-      <button id="openLogin" class="header-login">Login</button>
-      <button id="openRegister" class="header-register">Register</button>
+      <button type="button" id="openLogin" class="header-login">Login</button>
+      <button type="button" id="openRegister" class="header-register">Register</button>
     </div>
   </header>
 
-  <!-- ACCOUNT SWITCH -->
-  <section class="account-section" id="accountSection">
+  <!-- ACCOUNT -->
+  <section class="account-section">
     <div class="account-switch">
-      <button id="demoMode" class="mode-btn active">DEMO</button>
-      <button id="realMode" class="mode-btn">REAL</button>
+      <button type="button" id="demoMode" class="mode-btn active">DEMO</button>
+      <button type="button" id="realMode" class="mode-btn">REAL</button>
     </div>
 
     <div class="account-card">
@@ -36,12 +36,12 @@
       <p class="account-subtitle" id="accountSubtitle">
         Practice account · Virtual funds
       </p>
-      <button id="depositBtn" disabled>DEPOSIT</button>
+      <button type="button" id="depositBtn" disabled>DEPOSIT</button>
     </div>
   </section>
 
   <!-- MARKET -->
-  <section class="market-section" id="marketSection">
+  <section class="market-section">
     <div class="section-heading">
       <h2>Market</h2>
       <span class="market-status">● Market data</span>
@@ -84,7 +84,7 @@
   </section>
 
   <!-- TRADING -->
-  <section class="trade-section" id="tradeSection">
+  <section class="trade-section">
     <div class="section-heading">
       <h2>Place Trade</h2>
       <span id="tradeModeLabel" class="demo-pill">DEMO</span>
@@ -112,12 +112,8 @@
     </div>
 
     <div class="trade-buttons">
-      <button type="button" id="buyBtn" class="buy-btn">
-        BUY
-      </button>
-      <button type="button" id="sellBtn" class="sell-btn">
-        SELL
-      </button>
+      <button type="button" id="buyBtn" class="buy-btn">BUY</button>
+      <button type="button" id="sellBtn" class="sell-btn">SELL</button>
     </div>
 
     <p id="tradeMessage" class="trade-message">
@@ -130,7 +126,7 @@
   </section>
 
   <!-- HISTORY -->
-  <section class="history-section" id="historySection">
+  <section class="history-section">
     <div class="section-heading">
       <h2>Recent Trades</h2>
       <span id="historyCount">0</span>
@@ -143,30 +139,31 @@
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
-    <button class="active">Trade</button>
-    <button>History</button>
-    <button>Markets</button>
-    <button>Account</button>
+    <button type="button" class="active">Trade</button>
+    <button type="button">History</button>
+    <button type="button">Markets</button>
+    <button type="button">Account</button>
   </nav>
 
 </div>
 
-<!-- AUTHENTICATION MODAL -->
+<!-- REGISTRATION AND LOGIN -->
 <div class="auth-overlay" id="authOverlay">
 
   <div class="auth-card">
 
-    <button class="close-auth" id="closeAuth"
+    <button type="button" class="close-auth" id="closeAuth"
             aria-label="Close">&times;</button>
 
     <div class="auth-brand">QUICK<span>PESA</span></div>
 
     <h2 id="authTitle">Create your account</h2>
+
     <p class="auth-description" id="authDescription">
       Start trading with QuickPesa in minutes
     </p>
 
-    <!-- LOGIN / REGISTER TABS -->
+    <!-- TABS -->
     <div class="auth-tabs">
       <button type="button" id="loginTab">Login</button>
       <button type="button" id="registerTab" class="selected">
@@ -174,36 +171,48 @@
       </button>
     </div>
 
-    <!-- AUTH FORM -->
+    <!-- FORM -->
     <form id="authForm">
 
       <div class="form-field" id="usernameField">
         <label for="username">USERNAME</label>
-        <input type="text" id="username"
-               placeholder="Choose a username"
-               autocomplete="username">
+        <input
+          type="text"
+          id="username"
+          placeholder="Choose a username"
+          autocomplete="username">
       </div>
 
       <div class="form-field" id="emailField">
         <label for="email">EMAIL</label>
-        <input type="email" id="email"
-               placeholder="you@example.com"
-               autocomplete="email" required>
+        <input
+          type="email"
+          id="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+          required>
       </div>
 
       <div class="form-field" id="phoneField">
         <label for="phone">PHONE NUMBER</label>
-        <input type="tel" id="phone"
-               placeholder="e.g. 0712 345 678"
-               autocomplete="tel">
+        <input
+          type="tel"
+          id="phone"
+          placeholder="e.g. 0712 345 678"
+          autocomplete="tel">
       </div>
 
       <div class="form-field">
         <label for="password">PASSWORD</label>
+
         <div class="password-wrapper">
-          <input type="password" id="password"
-                 placeholder="Enter your password"
-                 autocomplete="new-password" required>
+          <input
+            type="password"
+            id="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required>
+
           <button type="button" id="togglePassword">
             Show
           </button>
@@ -214,16 +223,22 @@
         <label for="referral">
           REFERRAL CODE <span>(optional)</span>
         </label>
-        <input type="text" id="referral"
-               placeholder="e.g. AB12CD34">
+
+        <input
+          type="text"
+          id="referral"
+          placeholder="e.g. AB12CD34">
       </div>
 
-      <button type="submit" class="create-account-btn"
-              id="authSubmit">
+      <button
+        type="submit"
+        class="create-account-btn"
+        id="authSubmit">
         Create Account
       </button>
 
-      <p id="authMessage" class="auth-message"
+      <p id="authMessage"
+         class="auth-message"
          aria-live="polite"></p>
 
     </form>
@@ -242,8 +257,11 @@
   </div>
 </div>
 
+<!-- SUPABASE LIBRARY -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- QUICKPESA JAVASCRIPT -->
 <script src="script.js"></script>
 
 </body>
-      </html>
-      
+</html>
