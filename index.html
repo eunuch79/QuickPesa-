@@ -2,238 +2,248 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#174C9C">
-    <title>QuickPesa</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d19">
+  <title>QuickPesa - Trading</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-<div class="app-shell" id="trade">
+<div class="app-shell">
 
-    <!-- HEADER -->
-    <header class="topbar">
-        <div class="brand">
-            <div class="brand-mark">Q</div>
-            <div class="brand-name">Quick<span>Pesa</span></div>
+  <!-- HEADER -->
+  <header class="top-header">
+    <div class="brand">QUICK<span>PESA</span></div>
+
+    <div class="header-actions">
+      <button id="openLogin" class="header-login">Login</button>
+      <button id="openRegister" class="header-register">Register</button>
+    </div>
+  </header>
+
+  <!-- ACCOUNT SWITCH -->
+  <section class="account-section" id="accountSection">
+    <div class="account-switch">
+      <button id="demoMode" class="mode-btn active">DEMO</button>
+      <button id="realMode" class="mode-btn">REAL</button>
+    </div>
+
+    <div class="account-card">
+      <p class="eyebrow" id="balanceLabel">DEMO BALANCE</p>
+      <h1 id="balance">KSh 10,000.00</h1>
+      <p class="account-subtitle" id="accountSubtitle">
+        Practice account · Virtual funds
+      </p>
+      <button id="depositBtn" disabled>DEPOSIT</button>
+    </div>
+  </section>
+
+  <!-- MARKET -->
+  <section class="market-section" id="marketSection">
+    <div class="section-heading">
+      <h2>Market</h2>
+      <span class="market-status">● Market data</span>
+    </div>
+
+    <select id="marketSelect">
+      <option value="EUR/USD">EUR/USD</option>
+      <option value="GBP/USD">GBP/USD</option>
+      <option value="USD/JPY">USD/JPY</option>
+      <option value="AUD/USD">AUD/USD</option>
+      <option value="USD/CHF">USD/CHF</option>
+      <option value="EUR/GBP">EUR/GBP</option>
+    </select>
+
+    <div class="price-information">
+      <div>
+        <p id="marketSubtitle">EUR/USD Market</p>
+        <h2 id="marketPrice">1.08500</h2>
+      </div>
+      <span id="marketChange">Simulated market</span>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-header">
+        <span>Candlestick Chart</span>
+        <span>10 SEC</span>
+      </div>
+
+      <svg id="priceChart"
+           viewBox="0 0 600 260"
+           preserveAspectRatio="none"
+           aria-label="Trading chart">
+      </svg>
+
+      <div class="chart-footer">
+        <span>QUICKPESA MARKET</span>
+        <span>10s Fixed Time</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRADING -->
+  <section class="trade-section" id="tradeSection">
+    <div class="section-heading">
+      <h2>Place Trade</h2>
+      <span id="tradeModeLabel" class="demo-pill">DEMO</span>
+    </div>
+
+    <label for="stake">Investment Amount (KSh)</label>
+    <input id="stake" type="number" min="1"
+           placeholder="Enter amount" value="100">
+
+    <div class="quick-amounts">
+      <button type="button" data-amount="100">100</button>
+      <button type="button" data-amount="250">250</button>
+      <button type="button" data-amount="500">500</button>
+      <button type="button" data-amount="1000">1,000</button>
+    </div>
+
+    <label for="duration">Trade Duration</label>
+    <select id="duration">
+      <option value="10">10 Seconds</option>
+    </select>
+
+    <div class="payout-information">
+      <span>Potential profit</span>
+      <strong>80%</strong>
+    </div>
+
+    <div class="trade-buttons">
+      <button type="button" id="buyBtn" class="buy-btn">
+        BUY
+      </button>
+      <button type="button" id="sellBtn" class="sell-btn">
+        SELL
+      </button>
+    </div>
+
+    <p id="tradeMessage" class="trade-message">
+      Select your trade direction.
+    </p>
+
+    <p class="risk-note">
+      Trading involves risk. Review the product rules before trading.
+    </p>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="history-section" id="historySection">
+    <div class="section-heading">
+      <h2>Recent Trades</h2>
+      <span id="historyCount">0</span>
+    </div>
+
+    <div id="historyList">
+      <p class="empty-history">No trades yet.</p>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="active">Trade</button>
+    <button>History</button>
+    <button>Markets</button>
+    <button>Account</button>
+  </nav>
+
+</div>
+
+<!-- AUTHENTICATION MODAL -->
+<div class="auth-overlay" id="authOverlay">
+
+  <div class="auth-card">
+
+    <button class="close-auth" id="closeAuth"
+            aria-label="Close">&times;</button>
+
+    <div class="auth-brand">QUICK<span>PESA</span></div>
+
+    <h2 id="authTitle">Create your account</h2>
+    <p class="auth-description" id="authDescription">
+      Start trading with QuickPesa in minutes
+    </p>
+
+    <!-- LOGIN / REGISTER TABS -->
+    <div class="auth-tabs">
+      <button type="button" id="loginTab">Login</button>
+      <button type="button" id="registerTab" class="selected">
+        Register
+      </button>
+    </div>
+
+    <!-- AUTH FORM -->
+    <form id="authForm">
+
+      <div class="form-field" id="usernameField">
+        <label for="username">USERNAME</label>
+        <input type="text" id="username"
+               placeholder="Choose a username"
+               autocomplete="username">
+      </div>
+
+      <div class="form-field" id="emailField">
+        <label for="email">EMAIL</label>
+        <input type="email" id="email"
+               placeholder="you@example.com"
+               autocomplete="email" required>
+      </div>
+
+      <div class="form-field" id="phoneField">
+        <label for="phone">PHONE NUMBER</label>
+        <input type="tel" id="phone"
+               placeholder="e.g. 0712 345 678"
+               autocomplete="tel">
+      </div>
+
+      <div class="form-field">
+        <label for="password">PASSWORD</label>
+        <div class="password-wrapper">
+          <input type="password" id="password"
+                 placeholder="Enter your password"
+                 autocomplete="new-password" required>
+          <button type="button" id="togglePassword">
+            Show
+          </button>
         </div>
+      </div>
 
-        <div class="account-switch">
-            <span class="status-dot"></span>
-            DEMO ACCOUNT
-        </div>
-    </header>
-
-    <!-- ACCOUNT BALANCE -->
-    <section class="account-card" id="account">
-        <div>
-            <p class="eyebrow">DEMO BALANCE</p>
-            <h1>KSh <span id="balance">10,000.00</span></h1>
-            <p class="account-subtitle">Practice account · Virtual funds</p>
-        </div>
-
-        <button class="deposit-btn" type="button" disabled>
-            DEMO ONLY
-        </button>
-    </section>
-
-    <!-- MARKET SECTION -->
-    <section class="market-card" id="markets">
-
-        <div class="market-heading">
-            <div>
-                <p class="eyebrow">TRADING MARKET</p>
-
-                <select id="marketSelect" class="market-select">
-                    <option value="EUR/USD">EUR/USD</option>
-                    <option value="GBP/USD">GBP/USD</option>
-                    <option value="USD/JPY">USD/JPY</option>
-                    <option value="AUD/USD">AUD/USD</option>
-                    <option value="USD/CHF">USD/CHF</option>
-                    <option value="EUR/GBP">EUR/GBP</option>
-                </select>
-
-                <span class="market-subtitle" id="marketSubtitle">
-                    Euro / US Dollar
-                </span>
-            </div>
-
-            <div class="market-price-box">
-                <h2 id="marketPrice">1.08450</h2>
-                <span id="marketChange" class="market-change">
-                    +0.00%
-                </span>
-            </div>
-        </div>
-
-        <!-- CANDLESTICK CHART -->
-        <div class="chart-wrap">
-            <div class="chart-grid">
-                <span id="grid1">1.0860</span>
-                <span id="grid2">1.0850</span>
-                <span id="grid3">1.0840</span>
-                <span id="grid4">1.0830</span>
-            </div>
-
-            <svg id="priceChart"
-                 viewBox="0 0 600 220"
-                 preserveAspectRatio="none"
-                 role="img"
-                 aria-label="Simulated Japanese candlestick chart">
-            </svg>
-        </div>
-
-        <div class="chart-footer">
-            <span>SIMULATED MARKET</span>
-
-            <div class="timeframe">
-                <button type="button" class="selected" data-timeframe="1">1M</button>
-                <button type="button" data-timeframe="5">5M</button>
-                <button type="button" data-timeframe="15">15M</button>
-                <button type="button" data-timeframe="60">1H</button>
-            </div>
-        </div>
-
-    </section>
-
-    <!-- TRADE SECTION -->
-    <section class="trade-card">
-
-        <div class="section-title-row">
-            <h2>Place your trade</h2>
-            <span class="demo-pill">DEMO</span>
-        </div>
-
-        <!-- AMOUNT -->
-        <label class="field-label" for="stake">
-            Investment amount
+      <div class="form-field" id="referralField">
+        <label for="referral">
+          REFERRAL CODE <span>(optional)</span>
         </label>
+        <input type="text" id="referral"
+               placeholder="e.g. AB12CD34">
+      </div>
 
-        <div class="amount-input-wrap">
-            <span>KSh</span>
-            <input
-                type="number"
-                id="stake"
-                value="100"
-                min="1"
-                max="10000"
-                inputmode="decimal"
-                placeholder="Enter amount">
-        </div>
+      <button type="submit" class="create-account-btn"
+              id="authSubmit">
+        Create Account
+      </button>
 
-        <!-- QUICK AMOUNTS -->
-        <div class="quick-amounts">
-            <button type="button" data-amount="100">100</button>
-            <button type="button" data-amount="250">250</button>
-            <button type="button" data-amount="500">500</button>
-            <button type="button" data-amount="1000">1,000</button>
-        </div>
+      <p id="authMessage" class="auth-message"
+         aria-live="polite"></p>
 
-        <!-- DURATION -->
-        <label class="field-label duration-label" for="duration">
-            Trade duration
-        </label>
+    </form>
 
-        <select id="duration">
-            <option value="30">30 Seconds</option>
-            <option value="60" selected>1 Minute</option>
-            <option value="120">2 Minutes</option>
-            <option value="300">5 Minutes</option>
-        </select>
+    <p class="switch-auth" id="switchAuthText">
+      Already have an account?
+      <button type="button" id="switchAuth">Sign in</button>
+    </p>
 
-        <!-- PAYOUT -->
-        <div class="quote-row">
-            <span>Illustrative payout rate</span>
-            <strong>80%</strong>
-        </div>
+    <div class="auth-benefits">
+      <span>♢ Secure</span>
+      <span>⚡ Quick access</span>
+      <span>◉ Support</span>
+    </div>
 
-        <p class="risk-note">
-            Demo calculation only. The displayed payout rate is
-            illustrative and is not a real trading offer.
-        </p>
-
-        <!-- BUY AND SELL -->
-        <div class="trade-actions">
-
-            <button
-                type="button"
-                class="trade-button buy"
-                id="buyBtn">
-
-                <span>▲</span>
-                BUY
-            </button>
-
-            <button
-                type="button"
-                class="trade-button sell"
-                id="sellBtn">
-
-                <span>▼</span>
-                SELL
-            </button>
-
-        </div>
-
-        <div id="tradeMessage" class="trade-message">
-            Choose BUY or SELL to start a demo trade.
-        </div>
-
-    </section>
-
-    <!-- HISTORY -->
-    <section class="history-card" id="history">
-
-        <div class="section-title-row">
-            <h2>Recent trades</h2>
-            <span class="history-count" id="historyCount">0</span>
-        </div>
-
-        <div class="history-list" id="historyList">
-
-            <div class="empty-history">
-                <div class="empty-icon">↗</div>
-                <p>No demo trades yet</p>
-                <span>Your trading history will appear here.</span>
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- BOTTOM NAVIGATION -->
-    <nav class="bottom-nav">
-
-        <a href="#trade" class="nav-item selected">
-            <span class="nav-icon">⌂</span>
-            <span>Trade</span>
-        </a>
-
-        <a href="#history" class="nav-item">
-            <span class="nav-icon">◷</span>
-            <span>History</span>
-        </a>
-
-        <a href="#markets" class="nav-item">
-            <span class="nav-icon">↗</span>
-            <span>Markets</span>
-        </a>
-
-        <a href="#account" class="nav-item">
-            <span class="nav-icon">○</span>
-            <span>Account</span>
-        </a>
-
-    </nav>
-
-    <!-- NOTIFICATION -->
-    <div id="toast" class="toast"></div>
-
+  </div>
 </div>
 
 <script src="script.js"></script>
 
 </body>
-</html>
+      </html>
+      
