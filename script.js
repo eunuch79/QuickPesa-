@@ -1,313 +1,370 @@
-document.addEventListener("DOMContentLoaded", () => {
 
-  const SUPABASE_URL = "https://gwyoenaevdpkckcnrztm.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_h6hn_x6z8vZglDVWoPhmRw_qeZrUFfQ";
+// ======================================
+// QUICKPESA - SUPABASE AUTHENTICATION
+// ======================================
 
-  if (!window.supabase) {
-    console.error("Supabase library failed to load.");
+const SUPABASE_URL = "https://gwyoenaevdpkckcnrztm.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_h6hn_x6z8vZglDVWoPhmRw_qeZrUFfQ";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// ======================================
+// ELEMENTS
+// ======================================
+
+const authOverlay = document.getElementById("authOverlay");
+const authForm = document.getElementById("authForm");
+
+const authTitle = document.getElementById("authTitle");
+const authDescription = document.getElementById("authDescription");
+const authSubmit = document.getElementById("authSubmit");
+const authMessage = document.getElementById("authMessage");
+
+const usernameField = document.getElementById("usernameField");
+const phoneField = document.getElementById("phoneField");
+const referralField = document.getElementById("referralField");
+
+const loginTab = document.getElementById("loginTab");
+const registerTab = document.getElementById("registerTab");
+
+const usernameInput = document.getElementById("username");
+const emailInput = document.getElementById("email");
+const phoneInput = document.getElementById("phone");
+const passwordInput = document.getElementById("password");
+const referralInput = document.getElementById("referral");
+
+// ======================================
+// AUTH MODE
+// ======================================
+
+let authMode = "login";
+
+function showMessage(message, success = false) {
+  if (!authMessage) return;
+
+  authMessage.textContent = message;
+  authMessage.style.color = success ? "#08b981" : "#ef4444";
+}
+
+function openAuth(mode = "login") {
+  if (!authOverlay) return;
+
+  authOverlay.style.display = "flex";
+  setAuthMode(mode);
+}
+
+function closeAuth() {
+  authOverlay.style.display = "none";
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+
+  const isRegister = mode === "register";
+
+  if (authTitle) {
+    authTitle.textContent = isRegister ? "Create Account" : "Welcome Back";
+  }
+
+  if (authDescription) {
+    authDescription.textContent = isRegister
+      ? "Register your QuickPesa account"
+      : "Login to your QuickPesa account";
+  }
+
+  if (authSubmit) {
+    authSubmit.textContent = isRegister ? "REGISTER" : "LOGIN";
+  }
+
+  if (usernameField) {
+    usernameField.style.display = isRegister ? "" : "none";
+  }
+
+  if (phoneField) {
+    phoneField.style.display = isRegister ? "" : "none";
+  }
+
+  if (referralField) {
+    referralField.style.display = isRegister ? "" : "none";
+  }
+
+  if (loginTab) {
+    loginTab.classList.toggle("active", !isRegister);
+  }
+
+  if (registerTab) {
+    registerTab.classList.toggle("active", isRegister);
+  }
+
+  if (authForm) authForm.reset();
+
+  showMessage("");
+}
+
+// ======================================
+// LOGIN TAB
+// ======================================
+
+loginTab?.addEventListener("click", () => {
+  setAuthMode("login");
+});
+
+// ======================================
+// REGISTER TAB
+// ======================================
+
+registerTab?.addEventListener("click", () => {
+  setAuthMode("register");
+});
+
+// ======================================
+// OPEN LOGIN / REGISTER
+// ======================================
+
+document.getElementById("openLogin")?.addEventListener("click", () => {
+  openAuth("login");
+});
+
+document.getElementById("openRegister")?.addEventListener("click", () => {
+  openAuth("register");
+});
+
+document.getElementById("closeAuth")?.addEventListener("click", closeAuth);
+
+// ======================================
+// PASSWORD VISIBILITY
+// ======================================
+
+document.getElementById("togglePassword")?.addEventListener("click", () => {
+  if (!passwordInput) return;
+
+  passwordInput.type =
+    passwordInput.type === "password" ? "text" : "password";
+});
+
+// ======================================
+// REGISTRATION AND LOGIN
+// ======================================
+
+authForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = emailInput?.value.trim().toLowerCase();
+  const password = passwordInput?.value;
+  const username = usernameInput?.value.trim();
+  const phone = phoneInput?.value.trim();
+  const referral = referralInput?.value.trim();
+
+  if (!email || !password) {
+    showMessage("Enter your email and password.");
     return;
   }
 
-  const supabase = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
-
-  let currentUser = null;
-  let currentAccount = "demo";
-  let authMode = "register";
-
-  // ELEMENTS
-  const authOverlay = document.getElementById("authOverlay");
-  const authForm = document.getElementById("authForm");
-  const authTitle = document.getElementById("authTitle");
-  const authDescription = document.getElementById("authDescription");
-  const authSubmit = document.getElementById("authSubmit");
-  const authMessage = document.getElementById("authMessage");
-
-  const usernameField = document.getElementById("usernameField");
-  const phoneField = document.getElementById("phoneField");
-  const referralField = document.getElementById("referralField");
-
-  const loginTab = document.getElementById("loginTab");
-  const registerTab = document.getElementById("registerTab");
-
-  const usernameInput = document.getElementById("username");
-  const emailInput = document.getElementById("email");
-  const phoneInput = document.getElementById("phone");
-  const passwordInput = document.getElementById("password");
-
-  const balance = document.getElementById("balance");
-  const balanceLabel = document.getElementById("balanceLabel");
-  const accountSubtitle = document.getElementById("accountSubtitle");
-
-  const requiredElements = [
-    authOverlay, authForm, authTitle, authDescription,
-    authSubmit, authMessage, usernameField, phoneField,
-    referralField, loginTab, registerTab, usernameInput,
-    emailInput, phoneInput, passwordInput, balance,
-    balanceLabel, accountSubtitle
-  ];
-
-  if (requiredElements.some(element => !element)) {
-    console.error("QuickPesa: One or more required HTML elements are missing.");
+  if (authMode === "register" && !username) {
+    showMessage("Enter your username.");
     return;
   }
 
-  // AUTH SCREEN
-  function showAuth(mode) {
-    authMode = mode;
-    authOverlay.classList.remove("hidden");
-    authMessage.textContent = "";
-
-    const registering = mode === "register";
-
-    usernameField.classList.toggle("hidden", !registering);
-    phoneField.classList.toggle("hidden", !registering);
-    referralField.classList.toggle("hidden", !registering);
-
-    usernameInput.required = registering;
-
-    passwordInput.autocomplete = registering
-      ? "new-password"
-      : "current-password";
-
-    authTitle.textContent = registering
-      ? "Create your account"
-      : "Welcome back";
-
-    authDescription.textContent = registering
-      ? "Start trading with QuickPesa in minutes"
-      : "Sign in to your QuickPesa account";
-
-    authSubmit.textContent = registering
-      ? "Create Account"
-      : "Sign In";
-
-    registerTab.classList.toggle("selected", registering);
-    loginTab.classList.toggle("selected", !registering);
-
-    const switchText = document.getElementById("switchAuthText");
-
-    switchText.innerHTML = registering
-      ? 'Already have an account? <button type="button" id="switchAuth">Sign in</button>'
-      : 'Don\'t have an account? <button type="button" id="switchAuth">Register</button>';
-
-    document.getElementById("switchAuth").addEventListener("click", () => {
-      showAuth(registering ? "login" : "register");
-    });
+  if (authMode === "register" && password.length < 6) {
+    showMessage("Password must have at least 6 characters.");
+    return;
   }
 
-  // OPEN LOGIN AND REGISTER
-  document.getElementById("openLogin").onclick = () => {
-    showAuth("login");
-  };
-
-  document.getElementById("openRegister").onclick = () => {
-    showAuth("register");
-  };
-
-  loginTab.onclick = () => showAuth("login");
-  registerTab.onclick = () => showAuth("register");
-
-  // CLOSE AUTH
-  document.getElementById("closeAuth").onclick = () => {
-    if (currentUser) {
-      authOverlay.classList.add("hidden");
-    } else {
-      authMessage.textContent = "Please sign in or register first.";
-    }
-  };
-
-  // SHOW / HIDE PASSWORD
-  const togglePassword = document.getElementById("togglePassword");
-
-  togglePassword.onclick = () => {
-    const visible = passwordInput.type === "text";
-
-    passwordInput.type = visible ? "password" : "text";
-    togglePassword.textContent = visible ? "Show" : "Hide";
-  };
-
-  // REGISTRATION AND LOGIN
-  authForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
-    const username = usernameInput.value.trim();
-    const phone = phoneInput.value.trim();
-
+  if (authSubmit) {
     authSubmit.disabled = true;
-    authMessage.textContent = "Please wait...";
+    authSubmit.textContent = "PLEASE WAIT...";
+  }
 
-    try {
-      if (password.length < 8) {
-        throw new Error("Password must contain at least 8 characters.");
-      }
+  showMessage("");
 
-      if (authMode === "register") {
-        if (!username) {
-          throw new Error("Enter a username.");
-        }
+  try {
 
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              username,
-              phone,
-              referral_code: document.getElementById("referral").value.trim()
-            }
+    // ==================================
+    // REGISTER
+    // ==================================
+
+    if (authMode === "register") {
+
+      const { data, error } = await db.auth.signUp({
+        email: email,
+        password: password,
+
+        options: {
+          data: {
+            username: username,
+            phone: phone,
+            referral: referral
           }
-        });
-
-        if (error) throw error;
-
-        if (data.session) {
-          currentUser = data.user;
-          await loadWallets();
-          authOverlay.classList.add("hidden");
-          authMessage.textContent = "";
-        } else {
-          authMessage.textContent =
-            "Registration successful. Check your email to confirm your account.";
         }
-
-      } else {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
-
-        if (error) throw error;
-
-        currentUser = data.user;
-        await loadWallets();
-
-        authOverlay.classList.add("hidden");
-        authMessage.textContent = "";
-      }
-
-    } catch (error) {
-      authMessage.textContent = error.message;
-    } finally {
-      authSubmit.disabled = false;
-    }
-  });
-
-  // LOAD WALLETS
-  async function loadWallets() {
-    const { data, error } = await supabase.auth.getSession();
-
-    if (error) throw error;
-
-    const session = data.session;
-
-    if (!session) {
-      throw new Error("Please sign in again.");
-    }
-
-    const response = await fetch("/api/wallet", {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${session.access_token}`
-      }
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || "Unable to load wallets.");
-    }
-
-    window.quickPesaWallets = {
-      demo: Number(result.demoBalance),
-      real: Number(result.realBalance)
-    };
-
-    updateBalance();
-  }
-
-  // UPDATE BALANCE
-  function updateBalance() {
-    const wallets = window.quickPesaWallets || {
-      demo: 0,
-      real: 0
-    };
-
-    const amount = wallets[currentAccount];
-
-    balance.textContent =
-      "KSh " + amount.toLocaleString("en-KE", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
       });
-
-    balanceLabel.textContent =
-      currentAccount.toUpperCase() + " BALANCE";
-
-    accountSubtitle.textContent =
-      currentAccount === "demo"
-        ? "Practice account · Virtual funds"
-        : "Real account · Wallet balance";
-
-    document.getElementById("tradeModeLabel").textContent =
-      currentAccount.toUpperCase();
-  }
-
-  // ACCOUNT SWITCHING
-  document.getElementById("demoMode").onclick = () => {
-    currentAccount = "demo";
-
-    document.getElementById("demoMode").classList.add("active");
-    document.getElementById("realMode").classList.remove("active");
-
-    updateBalance();
-  };
-
-  document.getElementById("realMode").onclick = () => {
-    currentAccount = "real";
-
-    document.getElementById("realMode").classList.add("active");
-    document.getElementById("demoMode").classList.remove("active");
-
-    updateBalance();
-  };
-
-  // INITIAL SESSION CHECK
-  async function initializeQuickPesa() {
-    try {
-      const { data, error } = await supabase.auth.getSession();
 
       if (error) throw error;
 
-      if (data.session) {
-        currentUser = data.session.user;
-        await loadWallets();
-        authOverlay.classList.add("hidden");
-      } else {
-        showAuth("register");
+      if (!data.session) {
+        throw new Error(
+          "Registration created, but automatic login is unavailable. Check that email confirmation is disabled in Supabase."
+        );
       }
 
-    } catch (error) {
-      console.error("QuickPesa initialization error:", error);
-      showAuth("login");
-      authMessage.textContent = error.message;
+      showMessage("Account created successfully!", true);
+
+      await loadDashboard(data.session);
+
+      return;
+    }
+
+    // ==================================
+    // LOGIN
+    // ==================================
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if (error) throw error;
+
+    showMessage("Login successful!", true);
+
+    await loadDashboard(data.session);
+
+  } catch (error) {
+
+    showMessage(error.message || "Something went wrong.");
+
+  } finally {
+
+    if (authSubmit) {
+      authSubmit.disabled = false;
+      authSubmit.textContent =
+        authMode === "register" ? "REGISTER" : "LOGIN";
     }
   }
+});
 
-  // SIGN OUT LISTENER
-  supabase.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") {
-      currentUser = null;
-      window.quickPesaWallets = null;
-      showAuth("login");
+// ======================================
+// LOAD DASHBOARD
+// ======================================
+
+async function loadDashboard(session) {
+
+  if (!session) return;
+
+  closeAuth();
+
+  const user = session.user;
+
+  const displayName =
+    user.user_metadata?.username ||
+    user.email?.split("@")[0] ||
+    "User";
+
+  const accountSubtitle = document.getElementById("accountSubtitle");
+
+  if (accountSubtitle) {
+    accountSubtitle.textContent = displayName;
+  }
+
+  // Load wallet information
+
+  await loadWallet(session.access_token);
+}
+
+// ======================================
+// LOAD WALLET
+// ======================================
+
+async function loadWallet(accessToken) {
+
+  try {
+
+    const response = await fetch("/api/wallet", {
+      method: "GET",
+
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json"
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error("Wallet could not be loaded.");
     }
-  });
 
-  // START
-  initializeQuickPesa();
+    const wallet = await response.json();
+
+    const balanceElement = document.getElementById("balance");
+
+    if (balanceElement && wallet.balance !== undefined) {
+      balanceElement.textContent =
+        Number(wallet.balance).toFixed(2);
+    }
+
+  } catch (error) {
+
+    console.error("Wallet error:", error.message);
+
+  }
+}
+
+// ======================================
+// CHECK EXISTING SESSION
+// ======================================
+
+async function checkSession() {
+
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    console.error(error.message);
+    return;
+  }
+
+  if (data.session) {
+    await loadDashboard(data.session);
+  }
+}
+
+// ======================================
+// AUTH STATE CHANGES
+// ======================================
+
+db.auth.onAuthStateChange((event, session) => {
+
+  if (event === "SIGNED_OUT") {
+    openAuth("login");
+  }
 
 });
+
+// ======================================
+// LOGOUT
+// ======================================
+
+async function logout() {
+
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    console.error("Logout error:", error.message);
+    return;
+  }
+
+  openAuth("login");
+}
+
+// Support existing logout controls if present
+
+document.getElementById("logout")?.addEventListener("click", logout);
+
+document.getElementById("signOut")?.addEventListener("click", logout);
+
+// ======================================
+// START QUICKPESA
+// ======================================
+
+checkSession();
