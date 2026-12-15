@@ -1,12 +1,13 @@
 
 // QUICKPESA FRONT-END
-// Supabase handles authentication. Trading below is DEMO simulation only.
+// Supabase authentication + DEMO trading simulation only.
 
 const SUPABASE_URL = "https://gwyoenaevdpkckcnrztm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_h6hn_x6z8vZglDVWoPhmRw_qeZrUFfQ";
+
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 const state = {
   mode: "demo",
@@ -23,13 +24,9 @@ const state = {
     "EUR/GBP": 0.85500
   },
   trades: JSON.parse(localStorage.getItem("qp_demo_trades") || "[]"),
-  busy: false
+  busy: false,
+  chatMessages: JSON.parse(localStorage.getItem("qp_chat_messages") || "[]")
 };
-
-const guestActions = $("guestActions");
-const userActions = $("userActions");
-const authOverlay = $("authOverlay");
-const authForm = $("authForm");
 
 let authMode = "login";
 let chartTimer = null;
@@ -41,18 +38,32 @@ function money(value) {
   });
 }
 
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+}
+
+// AUTHENTICATION
+
 function setAuthMessage(message, good = false) {
   $("authMessage").textContent = message;
   $("authMessage").style.color = good ? "#08b981" : "#ef727c";
 }
 
 function showAuth(mode = "login") {
-  authOverlay.setAttribute("aria-hidden", "false");
+  $("authOverlay").classList.add("show");
+  $("authOverlay").setAttribute("aria-hidden", "false");
   setAuthMode(mode);
 }
 
 function hideAuth() {
-  authOverlay.setAttribute("aria-hidden", "true");
+  $("authOverlay").classList.remove("show");
+  $("authOverlay").setAttribute("aria-hidden", "true");
 }
 
 function setAuthMode(mode) {
@@ -86,6 +97,10 @@ function setAuthMode(mode) {
   setAuthMessage("");
 }
 
+const guestActions = $("guestActions");
+const userActions = $("userActions");
+const authForm = $("authForm");
+
 function syncAccountUI() {
   const loggedIn = !!state.user;
 
@@ -101,6 +116,7 @@ function syncAccountUI() {
   $("profileName").textContent = name;
   $("profileEmail").textContent = state.user?.email || "Not signed in";
   $("profileStatus").textContent = loggedIn ? "Signed in" : "Guest";
+
   $("profileAvatar").textContent = name.charAt(0).toUpperCase();
   $("drawerAvatar").textContent = name.charAt(0).toUpperCase();
 
@@ -132,40 +148,167 @@ function renderBalance() {
     : "Real-money trading is not connected. Switch to DEMO to practise.";
 }
 
+async function afterLogin(user, showWelcome = false) {
+  state.user = user;
+  syncAccountUI();
+  hideAuth();
+
+  if (showWelcome) {
+    $("welcomeTitle").textContent =
+      `Welcome, ${user.user_metadata?.username || user.email?.split("@")[0] || "Trader"}!`;
+
+    $("welcomeModal").classList.remove("hidden");
+  }
+}
+
+authForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const email = $("email").value.trim().toLowerCase();
+  const password = $("password").value;
+  const username = $("username").value.trim();
+  const phone = $("phone").value.trim();
+  const referral = $("referral").value.trim();
+
+  if (authMode === "register" && !username) {
+    setAuthMessage("Enter a username.");
+    return;
+  }
+
+  if (password.length < 6) {
+    setAuthMessage("Password must contain at least 6 characters.");
+    return;
+  }
+
+  const submit = $("authSubmit");
+  submit.disabled = true;
+  submit.textContent = "PLEASE WAIT...";
+
+  try {
+    if (authMode === "register") {
+      const { data, error } = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { username, phone, referral }
+        }
+      });
+
+      if (error) throw error;
+
+      if (!data.session) {
+        setAuthMessage(
+          "Account created. Confirm your email if email confirmation is enabled in Supabase."
+        );
+        return;
+      }
+
+      await afterLogin(data.user, true);
+
+    } else {
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      await afterLogin(data.user, false);
+    }
+
+  } catch (error) {
+    setAuthMessage(error.message || "Authentication failed.");
+
+  } finally {
+    submit.disabled = false;
+    submit.textContent = authMode === "register" ? "Create Account" : "Login";
+  }
+});
+
+async function checkSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  if (data.session) {
+    await afterLogin(data.session.user);
+  } else {
+    state.user = null;
+    syncAccountUI();
+  }
+}
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    state.user = null;
+    syncAccountUI();
+    showAuth("login");
+  } else if (event === "SIGNED_IN" && session) {
+    state.user = session.user;
+    syncAccountUI();
+  }
+});
+
+async function logout() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    alert("Could not log out: " + error.message);
+    return;
+  }
+
+  state.user = null;
+  syncAccountUI();
+  closeDrawer();
+  showAuth("login");
+}
+
+// NAVIGATION
+
 function navigate(page) {
   const target = $(page + "Page");
   if (!target) return;
 
-  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-  target.classList.add("active");
+  document.querySelectorAll(".page").forEach(section => {
+    section.classList.remove("active");
+  });
 
+  target.classList.add("active");
   state.page = page;
 
-  document.querySelectorAll(".nav-item").forEach(b =>
-    b.classList.toggle("active", b.dataset.target === page)
-  );
+  document.querySelectorAll(".nav-item").forEach(button => {
+    button.classList.toggle("active", button.dataset.target === page);
+  });
 
   closeDrawer();
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   if (page === "history") renderHistory("fullHistoryList");
+  if (page === "chat") renderChat();
 }
 
 function openDrawer() {
   $("accountDrawer").classList.add("open");
-  $("drawerBackdrop").classList.add("open");
+  $("drawerBackdrop").classList.add("show");
 }
 
 function closeDrawer() {
   $("accountDrawer").classList.remove("open");
-  $("drawerBackdrop").classList.remove("open");
+  $("drawerBackdrop").classList.remove("show");
 }
 
+// HISTORY
+
 function renderHistory(containerId = "historyList") {
-  const el = $(containerId);
+  const element = $(containerId);
+
+  if (!element) return;
 
   if (!state.trades.length) {
-    el.innerHTML = '<p class="empty-state">No demo trades yet.</p>';
+    element.innerHTML = '<p class="empty-state">No demo trades yet.</p>';
     return;
   }
 
@@ -174,50 +317,32 @@ function renderHistory(containerId = "historyList") {
     containerId === "historyList" ? 5 : 100
   );
 
-  el.innerHTML = rows.map(t => `
+  element.innerHTML = rows.map(trade => `
     <div class="history-row">
       <div>
-        <strong>${t.direction} · ${escapeHTML(t.market)}</strong>
-        <small>${new Date(t.time).toLocaleString()} · ${money(t.stake)}</small>
+        <strong>${trade.direction} · ${escapeHTML(trade.market)}</strong>
+        <small>${new Date(trade.time).toLocaleString()} · ${money(trade.stake)}</small>
       </div>
-      <strong class="${t.result === "WON" ? "result-win" : "result-loss"}">
-        ${t.result === "WON" ? "+" : "−"}
-        ${money(t.result === "WON" ? t.profit : t.stake)}
+      <strong class="${trade.result === "WON" ? "result-win" : "result-loss"}">
+        ${trade.result === "WON" ? "+" : "−"}
+        ${money(trade.result === "WON" ? trade.profit : trade.stake)}
       </strong>
     </div>
   `).join("");
 }
 
-function escapeHTML(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
-}
-
-function updateStakeUI() {
-  const amount = Math.max(0, Number($("stake").value) || 0);
-
-  $("summaryStake").textContent = money(amount);
-
-  document.querySelectorAll(".quick-amounts button").forEach(b =>
-    b.classList.toggle("chosen", Number(b.dataset.amount) === amount)
-  );
-}
+// CHART
 
 function drawChart() {
   const svg = $("priceChart");
   const values = [];
-  let p = 130;
+  let price = 130;
 
   for (let i = 0; i < 24; i++) {
-    const open = p;
-    p += (Math.random() - .48) * 25;
+    const open = price;
+    price += (Math.random() - 0.48) * 25;
 
-    const close = p;
+    const close = price;
     const high = Math.min(245, Math.max(open, close) + Math.random() * 18 + 4);
     const low = Math.max(10, Math.min(open, close) - Math.random() * 18 - 4);
 
@@ -234,16 +359,18 @@ function drawChart() {
     markup += `<line x1="${x}" y1="0" x2="${x}" y2="260" stroke="#182335" stroke-width="1"/>`;
   }
 
-  values.forEach((c, i) => {
-    const x = 10 + i * 25;
-    const up = c.close < c.open;
-    const color = up ? "#ef4444" : "#08b981";
-    const top = Math.min(c.open, c.close);
-    const h = Math.max(4, Math.abs(c.close - c.open));
+  values.forEach((candle, index) => {
+    const x = 10 + index * 25;
+    const color = candle.close >= candle.open ? "#08b981" : "#ef4444";
+    const top = Math.min(candle.open, candle.close);
+    const height = Math.max(4, Math.abs(candle.close - candle.open));
 
     markup += `
-      <line x1="${x + 7}" y1="${c.high}" x2="${x + 7}" y2="${c.low}" stroke="${color}" stroke-width="1.5"/>
-      <rect x="${x}" y="${top}" width="14" height="${h}" rx="1" fill="${color}"/>
+      <line x1="${x + 7}" y1="${candle.high}"
+        x2="${x + 7}" y2="${candle.low}"
+        stroke="${color}" stroke-width="1.5"/>
+      <rect x="${x}" y="${top}" width="14"
+        height="${height}" rx="1" fill="${color}"/>
     `;
   });
 
@@ -257,19 +384,35 @@ function updatePrice() {
 
   state.price = Math.max(
     0.0001,
-    state.price + (Math.random() - .5) * base * .00012
+    state.price + (Math.random() - 0.5) * base * 0.00012
   );
 
   const price = state.price.toFixed(decimals);
 
   $("marketSubtitle").textContent = pair + " Market";
   $("marketPrice").textContent = price;
-  $("tradePrice").textContent = price;
   $("summaryPrice").textContent = price;
   $("marketChange").textContent = "Simulated price";
 
   drawChart();
 }
+
+// STAKE CONTROLS
+
+function updateStakeUI() {
+  const amount = Math.max(0, Number($("stake").value) || 0);
+
+  $("summaryStake").textContent = money(amount);
+
+  document.querySelectorAll(".quick-amounts button").forEach(button => {
+    button.classList.toggle(
+      "chosen",
+      Number(button.dataset.amount) === amount
+    );
+  });
+}
+
+// DEMO TRADING
 
 async function placeDemoTrade(direction) {
   if (state.mode !== "demo") {
@@ -288,7 +431,8 @@ async function placeDemoTrade(direction) {
   const stake = Number($("stake").value);
 
   if (!Number.isFinite(stake) || stake < 10 || stake > 50000) {
-    $("tradeMessage").textContent = "Enter a stake between KSh 10 and KSh 50,000.";
+    $("tradeMessage").textContent =
+      "Enter a stake between KSh 10 and KSh 50,000.";
     return;
   }
 
@@ -298,15 +442,13 @@ async function placeDemoTrade(direction) {
   }
 
   state.busy = true;
-  renderBalance();
-
   state.demoBalance -= stake;
+
   localStorage.setItem("qp_demo_balance", String(state.demoBalance));
   renderBalance();
 
   const startPrice = state.price;
   const pair = $("marketSelect").value;
-
   let remaining = 10;
 
   $("tradeMessage").textContent =
@@ -321,16 +463,14 @@ async function placeDemoTrade(direction) {
   await new Promise(resolve => setTimeout(resolve, 10000));
   clearInterval(timer);
 
-  // Simulated price movement for DEMO practice only.
-  const movement = (Math.random() - .49) * startPrice * .0008;
-
-  state.price = Math.max(.0001, startPrice + movement);
+  const movement = (Math.random() - 0.49) * startPrice * 0.0008;
+  state.price = Math.max(0.0001, startPrice + movement);
 
   const won = direction === "BUY"
     ? state.price > startPrice
     : state.price < startPrice;
 
-  const profit = won ? stake * .8 : 0;
+  const profit = won ? stake * 0.8 : 0;
 
   if (won) state.demoBalance += stake + profit;
 
@@ -363,155 +503,121 @@ async function placeDemoTrade(direction) {
     : `Demo result: LOST · ${money(stake)} deducted from practice balance.`;
 }
 
-// Authentication controls
-document.querySelectorAll("#openLogin").forEach(b =>
-  b.addEventListener("click", () => showAuth("login"))
-);
+// CHAT
 
+function renderChat() {
+  const container = $("chatMessages");
+  if (!container) return;
+
+  if (!state.chatMessages.length) {
+    container.innerHTML = `
+      <div class="chat-empty">
+        <span>▢</span>
+        <h3>Welcome to QuickPesa Support</h3>
+        <p>No messages yet.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = state.chatMessages.map(message => `
+    <div class="chat-message">
+      <p>${escapeHTML(message.text)}</p>
+      <small>${new Date(message.time).toLocaleString()}</small>
+    </div>
+  `).join("");
+}
+
+$("chatForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const input = $("chatInput");
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  state.chatMessages.push({
+    text: message,
+    time: new Date().toISOString()
+  });
+
+  state.chatMessages = state.chatMessages.slice(-100);
+
+  localStorage.setItem(
+    "qp_chat_messages",
+    JSON.stringify(state.chatMessages)
+  );
+
+  input.value = "";
+  renderChat();
+});
+
+// This is local-only chat history, not a message delivered to support.
+
+// TOP TRADERS PERIOD FILTERS
+
+document.querySelectorAll(".period-tabs button").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".period-tabs button").forEach(item => {
+      item.classList.remove("selected");
+    });
+
+    button.classList.add("selected");
+  });
+});
+
+// DARK THEME SWITCH
+
+$("darkThemeToggle").addEventListener("click", () => {
+  document.body.classList.toggle("light-theme");
+
+  const enabled = document.body.classList.contains("light-theme");
+
+  localStorage.setItem("qp_light_theme", enabled ? "yes" : "no");
+
+  $("darkThemeToggle").querySelector("b").textContent =
+    enabled ? "○" : "●";
+});
+
+if (localStorage.getItem("qp_light_theme") === "yes") {
+  document.body.classList.add("light-theme");
+  $("darkThemeToggle").querySelector("b").textContent = "○";
+}
+
+// EVENT LISTENERS
+
+$("openLogin").addEventListener("click", () => showAuth("login"));
 $("openRegister").addEventListener("click", () => showAuth("register"));
+
 $("closeAuth").addEventListener("click", hideAuth);
+
 $("loginTab").addEventListener("click", () => setAuthMode("login"));
 $("registerTab").addEventListener("click", () => setAuthMode("register"));
 
-$("switchAuth").addEventListener("click", () =>
-  setAuthMode(authMode === "login" ? "register" : "login")
-);
+$("switchAuth").addEventListener("click", () => {
+  setAuthMode(authMode === "login" ? "register" : "login");
+});
 
 $("togglePassword").addEventListener("click", () => {
-  const p = $("password");
-  p.type = p.type === "password" ? "text" : "password";
-  $("togglePassword").textContent = p.type === "password" ? "Show" : "Hide";
+  const password = $("password");
+  password.type = password.type === "password" ? "text" : "password";
+  $("togglePassword").textContent =
+    password.type === "password" ? "Show" : "Hide";
 });
 
-async function afterLogin(user, showWelcome = false) {
-  state.user = user;
-  syncAccountUI();
-  hideAuth();
+// NAVIGATION
 
-  if (showWelcome) {
-    $("welcomeTitle").textContent =
-      `Welcome, ${user.user_metadata?.username || user.email?.split("@")[0] || "Trader"}!`;
-
-    $("welcomeModal").classList.remove("hidden");
-  }
-}
-
-authForm.addEventListener("submit", async e => {
-  e.preventDefault();
-
-  const email = $("email").value.trim().toLowerCase();
-  const password = $("password").value;
-  const username = $("username").value.trim();
-  const phone = $("phone").value.trim();
-  const referral = $("referral").value.trim();
-
-  if (authMode === "register" && !username) {
-    setAuthMessage("Enter a username.");
-    return;
-  }
-
-  if (password.length < 6) {
-    setAuthMessage("Password must contain at least 6 characters.");
-    return;
-  }
-
-  const submit = $("authSubmit");
-  submit.disabled = true;
-  submit.textContent = "PLEASE WAIT...";
-  setAuthMessage("");
-
-  try {
-    if (authMode === "register") {
-      const { data, error } = await db.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { username, phone, referral }
-        }
-      });
-
-      if (error) throw error;
-
-      if (!data.session) {
-        setAuthMessage("Account created. Email confirmation is enabled in Supabase, so confirm your email before logging in.");
-        return;
-      }
-
-      await afterLogin(data.user, true);
-
-    } else {
-      const { data, error } = await db.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (error) throw error;
-
-      await afterLogin(data.user, false);
-    }
-
-  } catch (err) {
-    setAuthMessage(err.message || "Authentication failed.");
-
-  } finally {
-    submit.disabled = false;
-    submit.textContent = authMode === "register" ? "Create Account" : "Login";
-  }
+document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => navigate(button.dataset.target));
 });
 
-async function checkSession() {
-  const { data, error } = await db.auth.getSession();
-
-  if (error) {
-    console.error(error);
-    return;
-  }
-
-  if (data.session) {
-    await afterLogin(data.session.user, false);
-  } else {
-    state.user = null;
-    syncAccountUI();
-  }
-}
-
-db.auth.onAuthStateChange((event, session) => {
-  if (event === "SIGNED_OUT") {
-    state.user = null;
-    syncAccountUI();
-    showAuth("login");
-  } else if (event === "SIGNED_IN" && session) {
-    state.user = session.user;
-    syncAccountUI();
-  }
+document.querySelectorAll(".drawer-links button[data-target]").forEach(button => {
+  button.addEventListener("click", () => navigate(button.dataset.target));
 });
 
-async function logout() {
-  const { error } = await db.auth.signOut();
-
-  if (error) {
-    alert("Could not log out: " + error.message);
-    return;
-  }
-
-  state.user = null;
-  syncAccountUI();
-  closeDrawer();
-  showAuth("login");
-}
-
-// Navigation and drawer
-document.querySelectorAll(".nav-item").forEach(b =>
-  b.addEventListener("click", () => navigate(b.dataset.target))
-);
-
-document.querySelectorAll(".drawer-links button").forEach(b =>
-  b.addEventListener("click", () => navigate(b.dataset.target))
-);
-
-document.querySelectorAll("[data-back]").forEach(b =>
-  b.addEventListener("click", () => navigate(b.dataset.back))
-);
+document.querySelectorAll("[data-back]").forEach(button => {
+  button.addEventListener("click", () => navigate(button.dataset.back));
+});
 
 $("openMenu").addEventListener("click", openDrawer);
 $("closeMenu").addEventListener("click", closeDrawer);
@@ -519,42 +625,55 @@ $("drawerBackdrop").addEventListener("click", closeDrawer);
 
 $("drawerLogout").addEventListener("click", logout);
 $("profileLogout").addEventListener("click", logout);
+
 $("viewAllHistory").addEventListener("click", () => navigate("history"));
 
-// Account modes
+// ACCOUNT MODE
+
 $("demoMode").addEventListener("click", () => {
   state.mode = "demo";
+
   $("demoMode").classList.add("active");
   $("realMode").classList.remove("active");
+
   renderBalance();
 });
 
 $("realMode").addEventListener("click", () => {
   state.mode = "real";
+
   $("realMode").classList.add("active");
   $("demoMode").classList.remove("active");
+
   renderBalance();
 });
 
 $("depositBtn").addEventListener("click", () => navigate("deposit"));
 
-// Stake controls
+// STAKE BUTTONS
+
 $("stake").addEventListener("input", updateStakeUI);
 
-document.querySelectorAll(".quick-amounts button").forEach(b =>
-  b.addEventListener("click", () => {
-    $("stake").value = b.dataset.amount;
+document.querySelectorAll(".quick-amounts button").forEach(button => {
+  button.addEventListener("click", () => {
+    $("stake").value = button.dataset.amount;
     updateStakeUI();
-  })
-);
+  });
+});
 
 $("stakeMinus").addEventListener("click", () => {
-  $("stake").value = Math.max(10, (Number($("stake").value) || 10) - 10);
+  $("stake").value = Math.max(
+    10,
+    (Number($("stake").value) || 10) - 10
+  );
   updateStakeUI();
 });
 
 $("stakePlus").addEventListener("click", () => {
-  $("stake").value = Math.min(50000, (Number($("stake").value) || 0) + 10);
+  $("stake").value = Math.min(
+    50000,
+    (Number($("stake").value) || 0) + 10
+  );
   updateStakeUI();
 });
 
@@ -568,15 +687,20 @@ $("stakeMax").addEventListener("click", () => {
   updateStakeUI();
 });
 
+// TRADE BUTTONS
+
 $("buyBtn").addEventListener("click", () => placeDemoTrade("BUY"));
 $("sellBtn").addEventListener("click", () => placeDemoTrade("SELL"));
+
+// MARKET SELECTOR
 
 $("marketSelect").addEventListener("change", () => {
   state.price = state.prices[$("marketSelect").value];
   updatePrice();
 });
 
-// Welcome modal
+// WELCOME MODAL
+
 function closeWelcome() {
   $("welcomeModal").classList.add("hidden");
 }
@@ -584,17 +708,21 @@ function closeWelcome() {
 $("closeWelcome").addEventListener("click", closeWelcome);
 $("welcomeContinue").addEventListener("click", closeWelcome);
 
-// Initial state
+// INITIAL SETTINGS
+
 $("usernameField").classList.add("hidden");
 $("phoneField").classList.add("hidden");
 $("referralField").classList.add("hidden");
 
+$("realMode").classList.remove("active");
+$("demoMode").classList.add("active");
+
 renderBalance();
 renderHistory();
+renderChat();
 updateStakeUI();
 drawChart();
+updatePrice();
 checkSession();
 
-updatePrice();
 chartTimer = setInterval(updatePrice, 3000);
-                 
