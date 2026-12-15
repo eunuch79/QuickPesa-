@@ -9,339 +9,481 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="top-header">
-      <a class="brand" href="#trade" aria-label="QuickPesa home">QUICK<span>PESA</span></a>
-      <div class="header-actions" id="guestActions">
-        <button class="header-login" id="openLogin">Login</button>
-        <button class="header-register" id="openRegister">Register</button>
-      </div>
-      <div class="user-actions hidden" id="userActions">
-        <span class="user-greeting" id="headerUsername">Account</span>
-        <button class="menu-open" id="openMenu" aria-label="Open account menu">☰</button>
-      </div>
-    </header>
 
-    <main>
-      <section class="page active" id="tradePage" data-page="trade">
-        <section class="account-section">
-          <div class="account-switch">
-            <button class="mode-btn active" id="demoMode">DEMO</button>
-            <button class="mode-btn" id="realMode">REAL</button>
-          </div>
-          <div class="account-card">
-            <div class="account-topline">
-              <p class="eyebrow" id="balanceLabel">DEMO BALANCE</p>
-              <span class="account-dot"></span>
-            </div>
-            <h1 id="balance">KSh 10,000.00</h1>
-            <p class="account-subtitle" id="accountSubtitle">Practice account · Virtual funds</p>
-            <button id="depositBtn" class="deposit-small" type="button">DEPOSIT</button>
-          </div>
-        </section>
+<div class="app-shell">
 
-        <section class="market-section">
-          <div class="section-heading">
-            <h2>Market</h2>
-            <span class="market-status"><i></i> Simulated data</span>
-          </div>
-          <select id="marketSelect" aria-label="Select market">
-            <option value="EUR/USD">EUR/USD</option>
-            <option value="GBP/USD">GBP/USD</option>
-            <option value="USD/JPY">USD/JPY</option>
-            <option value="AUD/USD">AUD/USD</option>
-            <option value="USD/CHF">USD/CHF</option>
-            <option value="EUR/GBP">EUR/GBP</option>
-          </select>
-          <div class="price-information">
-            <div>
-              <p id="marketSubtitle">EUR/USD Market</p>
-              <h2 id="marketPrice">1.08500</h2>
-            </div>
-            <span id="marketChange">Practice price</span>
-          </div>
-          <div class="chart-container">
-            <div class="chart-header">
-              <span>Candlestick Chart</span>
-              <span>10 SEC</span>
-            </div>
-            <svg id="priceChart" viewBox="0 0 600 260" preserveAspectRatio="none" role="img" aria-label="Simulated candlestick chart"></svg>
-            <div class="chart-footer">
-              <span>QUICKPESA PRACTICE MARKET</span>
-              <span>10s Fixed Time</span>
-            </div>
-          </div>
-        </section>
+  <!-- TOP HEADER -->
+  <header class="top-header">
+    <a class="brand" href="#trade">QUICK<span>PESA</span></a>
 
-        <section class="trade-section">
-          <div class="section-heading">
-            <h2>Place Trade</h2>
-            <span class="demo-pill" id="tradeModeLabel">DEMO</span>
-          </div>
-          <div class="trade-price-row">
-            <span>Live practice price</span>
-            <strong id="tradePrice">1.08500</strong>
-          </div>
-          <label for="stake">TRADE AMOUNT (KSh)</label>
-          <div class="stake-control">
-            <button type="button" id="stakeMinus" aria-label="Decrease stake">−</button>
-            <span class="currency-prefix">KSh</span>
-            <input id="stake" type="number" min="10" max="50000" step="10" value="100" inputmode="decimal">
-            <button type="button" id="stakePlus" aria-label="Increase stake">+</button>
-          </div>
-          <div class="quick-amounts">
-            <button data-amount="50">KSh 50</button>
-            <button class="chosen" data-amount="100">KSh 100</button>
-            <button data-amount="250">KSh 250</button>
-            <button data-amount="500">KSh 500</button>
-            <button data-amount="1000">KSh 1,000</button>
-          </div>
-          <div class="stake-shortcuts">
-            <button type="button" id="stakeMax">Max</button>
-            <button type="button" id="stakeMin">Min</button>
-          </div>
-          <div class="trade-summary">
-            <div><span>Practice price</span><strong id="summaryPrice">1.08500</strong></div>
-            <div><span>Stake</span><strong id="summaryStake">KSh 100.00</strong></div>
-          </div>
-          <div class="trade-buttons">
-            <button type="button" id="buyBtn" class="buy-btn">BUY</button>
-            <button type="button" id="sellBtn" class="sell-btn">SELL</button>
-          </div>
-          <p id="tradeMessage" class="trade-message" aria-live="polite">Choose BUY or SELL to place a 10-second demo trade.</p>
-          <p class="risk-note">DEMO mode only. Trades are simulated and do not use real market prices or funds. No real-money orders are placed.</p>
-        </section>
-
-        <section class="history-section">
-          <div class="section-heading">
-            <h2>Recent Trades</h2>
-            <button class="text-button" id="viewAllHistory">View all</button>
-          </div>
-          <div id="historyList"><p class="empty-state">No demo trades yet.</p></div>
-        </section>
-      </section>
-
-      <section class="page" id="chatPage" data-page="chat">
-        <div class="page-title-row">
-          <div><p class="eyebrow">QUICKPESA</p><h1>Live Chat</h1></div>
-          <span class="online-label"><i></i> Support</span>
-        </div>
-        <div class="info-panel">
-          <div class="info-icon">✉</div>
-          <h3>Customer support</h3>
-          <p>Contact the QuickPesa support team for help with your account. Live messaging will be available when a secure chat service is connected.</p>
-          <a class="support-link" href="mailto:support@quickpesa.example">Email support</a>
-        </div>
-        <div class="chat-placeholder"><span>◌</span><p>No support messages yet.</p></div>
-      </section>
-
-      <section class="page" id="topPage" data-page="top">
-        <div class="page-title-row">
-          <div><p class="eyebrow">COMMUNITY</p><h1>Top Traders</h1></div>
-          <span class="trophy">🏆</span>
-        </div>
-        <div class="period-tabs">
-          <button class="selected">TODAY</button>
-          <button>YESTERDAY</button>
-          <button>THIS WEEK</button>
-          <button>THIS MONTH</button>
-        </div>
-        <div class="empty-feature">
-          <div>🏆</div>
-          <h3>No leaderboard yet</h3>
-          <p>Verified rankings will appear here when real trading records are available.</p>
-        </div>
-      </section>
-
-      <section class="page" id="toursPage" data-page="tours">
-        <div class="page-title-row">
-          <div><p class="eyebrow">QUICKPESA EVENTS</p><h1>Tournaments</h1></div>
-          <span class="trophy">🏆</span>
-        </div>
-        <div class="empty-feature tournament-empty">
-          <div>🏆</div>
-          <h3>No active tournaments</h3>
-          <p>Check back soon for upcoming events.</p>
-        </div>
-      </section>
-
-      <section class="page" id="historyPage" data-page="history">
-        <div class="page-title-row">
-          <div><p class="eyebrow">YOUR ACTIVITY</p><h1>Trade History</h1></div>
-        </div>
-        <div id="fullHistoryList"><p class="empty-state">No demo trades yet.</p></div>
-      </section>
-
-      <section class="page" id="profilePage" data-page="profile">
-        <div class="page-title-row">
-          <div><p class="eyebrow">ACCOUNT</p><h1>Profile</h1></div>
-        </div>
-        <div class="profile-card">
-          <div class="avatar" id="profileAvatar">Q</div>
-          <div><h3 id="profileName">Guest</h3><p id="profileEmail">Not signed in</p></div>
-        </div>
-        <div class="settings-list">
-          <div><span>Account status</span><strong id="profileStatus">Guest</strong></div>
-          <div><span>Account type</span><strong>QuickPesa</strong></div>
-          <button id="profileLogout" class="logout-row">↪ Log out</button>
-        </div>
-      </section>
-
-      <section class="page" id="depositPage" data-page="deposit">
-        <div class="page-title-row">
-          <div><p class="eyebrow">ACCOUNT FUNDS</p><h1>Deposit</h1></div>
-          <button class="back-button" data-back="trade">← Back</button>
-        </div>
-        <div class="info-panel">
-          <div class="info-icon">＋</div>
-          <h3>Deposits are not enabled</h3>
-          <p>Payment processing has not been connected. No payment will be requested or recorded here.</p>
-        </div>
-      </section>
-
-      <section class="page" id="withdrawPage" data-page="withdraw">
-        <div class="page-title-row">
-          <div><p class="eyebrow">ACCOUNT FUNDS</p><h1>Withdraw</h1></div>
-          <button class="back-button" data-back="trade">← Back</button>
-        </div>
-        <div class="info-panel">
-          <div class="info-icon">↗</div>
-          <h3>Withdrawals are not enabled</h3>
-          <p>A secure payment and wallet backend must be connected before withdrawals can be offered.</p>
-        </div>
-      </section>
-
-      <section class="page" id="referralsPage" data-page="referrals">
-        <div class="page-title-row">
-          <div><p class="eyebrow">GROW TOGETHER</p><h1>Referrals</h1></div>
-        </div>
-        <div class="info-panel">
-          <div class="info-icon">♧</div>
-          <h3>Referral programme</h3>
-          <p>Referral tracking and rewards are not configured yet.</p>
-        </div>
-      </section>
-
-      <section class="page" id="bonusPage" data-page="bonus">
-        <div class="page-title-row">
-          <div><p class="eyebrow">REWARDS</p><h1>Bonus</h1></div>
-        </div>
-        <div class="info-panel">
-          <div class="info-icon">✧</div>
-          <h3>No active bonuses</h3>
-          <p>There are currently no bonus offers configured.</p>
-        </div>
-      </section>
-
-      <section class="page" id="howPage" data-page="how">
-        <div class="page-title-row">
-          <div><p class="eyebrow">GETTING STARTED</p><h1>How to trade</h1></div>
-        </div>
-        <div class="info-panel how-list">
-          <h3>Practice trading</h3>
-          <ol>
-            <li>Choose DEMO mode.</li>
-            <li>Select a currency pair.</li>
-            <li>Enter a practice stake.</li>
-            <li>Choose BUY or SELL.</li>
-            <li>Wait for the 10-second practice round to finish.</li>
-            <li>Review the result in trade history.</li>
-          </ol>
-          <p>Demo results are simulated for learning and are not predictions of real market outcomes.</p>
-        </div>
-      </section>
-    </main>
-
-    <nav class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item active" data-target="trade"><span>⌁</span>TRADE</button>
-      <button class="nav-item" data-target="chat"><span>▢</span>CHAT</button>
-      <button class="nav-item" data-target="top"><span>♜</span>TOP</button>
-      <button class="nav-item" data-target="tours"><span>♧</span>TOURS</button>
-    </nav>
-  </div>
-
-  <div class="drawer-backdrop" id="drawerBackdrop"></div>
-
-  <aside class="account-drawer" id="accountDrawer" aria-label="Account menu">
-    <div class="drawer-user">
-      <div class="avatar" id="drawerAvatar">Q</div>
-      <div>
-        <strong id="drawerName">Guest</strong>
-        <span id="drawerBalance">KSh 10,000.00</span>
-      </div>
-      <button id="closeMenu" aria-label="Close menu">×</button>
+    <div class="account-switch">
+      <button class="mode-btn active" id="realMode">Real</button>
+      <button class="mode-btn" id="demoMode">Demo</button>
     </div>
-    <div class="drawer-links">
-      <button data-target="profile">♙ <span>Profile</span><b>›</b></button>
-      <button data-target="deposit">＄ <span>Deposit</span><b>›</b></button>
-      <button data-target="withdraw">↗ <span>Withdraw</span><b>›</b></button>
-      <button data-target="history">▥ <span>History</span><b>›</b></button>
-      <button data-target="referrals">♧ <span>Referrals</span><b>›</b></button>
-      <button data-target="chat">▢ <span>Support</span><b>›</b></button>
-      <button data-target="bonus">♢ <span>Bonus</span><b>›</b></button>
-      <button data-target="how">ⓘ <span>How to trade</span><b>›</b></button>
-    </div>
-    <button class="drawer-logout" id="drawerLogout">↪ <span>Log out</span></button>
-  </aside>
 
-  <div class="auth-overlay" id="authOverlay" aria-hidden="true">
-    <div class="auth-card">
-      <button class="close-auth" id="closeAuth" aria-label="Close">×</button>
-      <div class="auth-brand">QUICK<span>PESA</span></div>
-      <h2 id="authTitle">Welcome back</h2>
-      <p class="auth-description" id="authDescription">Sign in to your QuickPesa account</p>
-      <div class="auth-tabs">
-        <button id="loginTab" class="selected" type="button">Login</button>
-        <button id="registerTab" type="button">Register</button>
+    <div class="header-actions" id="guestActions">
+      <button class="header-login" id="openLogin">Login</button>
+      <button class="header-register" id="openRegister">Register</button>
+    </div>
+
+    <div class="user-actions" id="userActions">
+      <span class="user-greeting" id="headerUsername">Account</span>
+      <button class="deposit-small" id="depositBtn">DEPOSIT</button>
+      <button class="menu-open" id="openMenu" aria-label="Open menu">☰</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- TRADE TAB -->
+    <section class="page active" id="tradePage" data-page="trade">
+
+      <div class="trade-account-info">
+        <div>
+          <span class="eyebrow" id="balanceLabel">DEMO BALANCE</span>
+          <h2 id="balance">KSh 10,000.00</h2>
+          <span id="accountSubtitle">Practice account · Virtual funds</span>
+        </div>
+        <div class="market-status">
+          <i></i> LIVE
+        </div>
       </div>
-      <form id="authForm">
-        <div class="form-field" id="usernameField">
-          <label for="username">USERNAME</label>
-          <input id="username" type="text" placeholder="Choose a username" autocomplete="username">
+
+      <!-- MARKET CHART -->
+      <section class="market-section">
+
+        <div class="price-information">
+          <div>
+            <span id="marketSubtitle">EUR/USD</span>
+            <h2 id="marketPrice">1.08500</h2>
+          </div>
+          <span id="marketChange">Simulated price</span>
         </div>
-        <div class="form-field">
-          <label for="email">EMAIL</label>
-          <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required>
-        </div>
-        <div class="form-field" id="phoneField">
-          <label for="phone">PHONE NUMBER</label>
-          <input id="phone" type="tel" placeholder="e.g. 0712 345 678" autocomplete="tel">
-        </div>
-        <div class="form-field">
-          <label for="password">PASSWORD</label>
-          <div class="password-wrapper">
-            <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
-            <button type="button" id="togglePassword">Show</button>
+
+        <select id="marketSelect" aria-label="Select market">
+          <option value="EUR/USD">EUR/USD</option>
+          <option value="GBP/USD">GBP/USD</option>
+          <option value="USD/JPY">USD/JPY</option>
+          <option value="AUD/USD">AUD/USD</option>
+          <option value="USD/CHF">USD/CHF</option>
+          <option value="EUR/GBP">EUR/GBP</option>
+        </select>
+
+        <div class="chart-container">
+          <div class="chart-header">
+            <span>Candlestick Chart</span>
+            <span>10 SEC</span>
+          </div>
+
+          <svg id="priceChart"
+               viewBox="0 0 600 260"
+               preserveAspectRatio="none"
+               role="img"
+               aria-label="Simulated candlestick chart">
+          </svg>
+
+          <div class="chart-footer">
+            <span>QUICKPESA</span>
+            <span>10s Practice Market</span>
           </div>
         </div>
-        <div class="form-field" id="referralField">
-          <label for="referral">REFERRAL CODE <span>(optional)</span></label>
-          <input id="referral" type="text" placeholder="Enter referral code">
+      </section>
+
+      <!-- TRADING CONTROLS -->
+      <section class="trade-section">
+
+        <div class="trade-buttons">
+          <button type="button" id="buyBtn" class="buy-btn">BUY</button>
+          <button type="button" id="sellBtn" class="sell-btn">SELL</button>
         </div>
-        <button type="submit" class="create-account-btn" id="authSubmit">Login</button>
-        <p id="authMessage" class="auth-message" aria-live="polite"></p>
+
+        <div class="trade-price-row">
+          <span>TRADE AMOUNT</span>
+          <span>KSh 10 – KSh 50,000</span>
+        </div>
+
+        <div class="stake-control">
+          <button type="button" id="stakeMinus">−</button>
+          <span class="currency-prefix">KSh</span>
+          <input id="stake" type="number" min="10" max="50000"
+                 step="10" value="100" inputmode="decimal">
+          <button type="button" id="stakePlus">+</button>
+        </div>
+
+        <div class="quick-amounts">
+          <button data-amount="50">KSh 50</button>
+          <button class="chosen" data-amount="100">KSh 100</button>
+          <button data-amount="250">KSh 250</button>
+          <button data-amount="500">KSh 500</button>
+          <button data-amount="1000">KSh 1,000</button>
+        </div>
+
+        <div class="stake-shortcuts">
+          <button type="button" id="stakeMax">Max</button>
+          <button type="button" id="stakeMin">Min</button>
+        </div>
+
+        <div class="trade-summary">
+          <div>
+            <span>Live Price</span>
+            <strong id="summaryPrice">1.08500</strong>
+          </div>
+          <div>
+            <span>Stake</span>
+            <strong id="summaryStake">KSh 100.00</strong>
+          </div>
+        </div>
+
+        <span class="demo-pill" id="tradeModeLabel">DEMO</span>
+
+        <p id="tradeMessage" class="trade-message" aria-live="polite">
+          Choose BUY or SELL to place a demo trade.
+        </p>
+
+        <p class="risk-note">
+          Demo trading only. Prices and results are simulated.
+          No real-money orders are placed.
+        </p>
+      </section>
+
+      <!-- RECENT HISTORY -->
+      <section class="history-section">
+        <div class="section-heading">
+          <h2>Recent Trades</h2>
+          <button class="text-button" id="viewAllHistory">View all</button>
+        </div>
+        <div id="historyList">
+          <p class="empty-state">No demo trades yet.</p>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- CHAT TAB -->
+    <section class="page" id="chatPage" data-page="chat">
+
+      <div class="chat-heading">
+        <h2><i></i> Live Chat</h2>
+        <span class="online-label">Support</span>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-empty">
+          <span>▢</span>
+          <h3>Welcome to QuickPesa Support</h3>
+          <p>There are no messages yet. Contact support if you need assistance.</p>
+        </div>
+      </div>
+
+      <form class="chat-input-area" id="chatForm">
+        <input type="text" id="chatInput"
+               placeholder="Say something..."
+               autocomplete="off">
+        <button type="submit" id="chatSend">➤</button>
       </form>
-      <p class="switch-auth" id="switchAuthText">Don't have an account? <button type="button" id="switchAuth">Register</button></p>
-      <div class="auth-benefits">
-        <span>♢ Secure access</span>
-        <span>⚡ Quick access</span>
-        <span>◉ Support</span>
+
+    </section>
+
+    <!-- TOP TRADERS TAB -->
+    <section class="page" id="topPage" data-page="top">
+
+      <div class="page-title-row">
+        <h2>🏆 TOP TRADERS</h2>
       </div>
+
+      <div class="period-tabs">
+        <button class="selected">TODAY</button>
+        <button>YESTERDAY</button>
+        <button>THIS WEEK</button>
+        <button>THIS MONTH</button>
+      </div>
+
+      <div class="empty-feature">
+        <p>No verified leaderboard data available.</p>
+      </div>
+
+    </section>
+
+    <!-- TOURNAMENTS TAB -->
+    <section class="page" id="toursPage" data-page="tours">
+
+      <div class="page-title-row">
+        <h2>🏆 TOURNAMENTS</h2>
+      </div>
+
+      <div class="empty-feature">
+        <span>🏆</span>
+        <h3>No active tournaments</h3>
+        <p>Upcoming events will appear here.</p>
+      </div>
+
+    </section>
+
+    <!-- HISTORY PAGE -->
+    <section class="page" id="historyPage" data-page="history">
+      <div class="page-title-row">
+        <h1>History</h1>
+        <button class="back-button" data-back="trade">← Back</button>
+      </div>
+      <div id="fullHistoryList">
+        <p class="empty-state">No demo trades yet.</p>
+      </div>
+    </section>
+
+    <!-- PROFILE PAGE -->
+    <section class="page" id="profilePage" data-page="profile">
+      <div class="page-title-row">
+        <h1>Profile</h1>
+        <button class="back-button" data-back="trade">← Back</button>
+      </div>
+
+      <div class="profile-card">
+        <div class="avatar" id="profileAvatar">Q</div>
+        <div>
+          <h3 id="profileName">Guest</h3>
+          <p id="profileEmail">Not signed in</p>
+        </div>
+      </div>
+
+      <div class="settings-list">
+        <div>
+          <span>Account status</span>
+          <strong id="profileStatus">Guest</strong>
+        </div>
+        <div>
+          <span>Account type</span>
+          <strong>QuickPesa</strong>
+        </div>
+        <button id="profileLogout" class="logout-row">↪ Log out</button>
+      </div>
+    </section>
+
+    <!-- DEPOSIT PAGE -->
+    <section class="page" id="depositPage" data-page="deposit">
+      <div class="page-title-row">
+        <h1>Deposit</h1>
+        <button class="back-button" data-back="trade">← Back</button>
+      </div>
+
+      <div class="info-panel">
+        <h3>Deposit funds</h3>
+        <p>M-Pesa payment integration will be connected after the website design is complete.</p>
+      </div>
+    </section>
+
+    <!-- WITHDRAW PAGE -->
+    <section class="page" id="withdrawPage" data-page="withdraw">
+      <div class="page-title-row">
+        <h1>Withdraw</h1>
+        <button class="back-button" data-back="trade">← Back</button>
+      </div>
+
+      <div class="info-panel">
+        <h3>Withdrawals</h3>
+        <p>Secure withdrawal processing has not been connected yet.</p>
+      </div>
+    </section>
+
+    <!-- REFERRALS PAGE -->
+    <section class="page" id="referralsPage" data-page="referrals">
+      <div class="page-title-row">
+        <h1>Referrals</h1>
+        <button class="back-button" data-back="trade">← Back</button>
+      </div>
+      <div class="info-panel">
+        <h3>Referral programme</h3>
+        <p>Referral tracking will be available when configured.</p>
+      </div>
+    </section>
+
+    <!-- SUPPORT PAGE -->
+    <section class="page" id="supportPage" data-page="support">
+      <div class="page-title-row">
+        <h1>Support</h1>
+        <button class="back-button" data-back="trade">← Back</button>
+      </div>
+      <div class="info-panel">
+        <h3>Customer support</h3>
+        <p>Contact the QuickPesa support team for assistance.</p>
+      </div>
+    </section>
+
+    <!-- BONUS PAGE -->
+    <section class="page" id="bonusPage" data-page="bonus">
+      <div class="page-title-row">
+        <h1>Bonus</h1>
+        <button class="back-button" data-back="trade">← Back</button>
+      </div>
+      <div class="info-panel">
+        <h3>Bonus programme</h3>
+        <p>No active bonus offers are configured.</p>
+      </div>
+    </section>
+
+    <!-- HOW TO TRADE -->
+    <section class="page" id="howPage" data-page="how">
+      <div class="page-title-row">
+        <h1>How to trade</h1>
+        <button class="back-button" data-back="trade">← Back</button>
+      </div>
+
+      <div class="info-panel how-list">
+        <h3>Practice trading</h3>
+        <ol>
+          <li>Choose Demo mode.</li>
+          <li>Select a currency pair.</li>
+          <li>Enter your practice amount.</li>
+          <li>Choose BUY or SELL.</li>
+          <li>Wait for the practice round to finish.</li>
+          <li>Check your trade history.</li>
+        </ol>
+        <p>All demo trades are simulated.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-item active" data-target="trade">
+      <span>♧</span>TRADE
+    </button>
+    <button class="nav-item" data-target="chat">
+      <span>▢</span>CHAT
+    </button>
+    <button class="nav-item" data-target="top">
+      <span>♜</span>TOP
+    </button>
+    <button class="nav-item" data-target="tours">
+      <span>♧</span>TOURS
+    </button>
+  </nav>
+
+</div>
+
+<!-- ACCOUNT MENU BACKDROP -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<!-- ACCOUNT MENU -->
+<aside class="account-drawer" id="accountDrawer">
+
+  <div class="drawer-user">
+    <div class="avatar" id="drawerAvatar">Q</div>
+    <div>
+      <strong id="drawerName">Guest</strong>
+      <span id="drawerBalance">KSh 10,000.00</span>
     </div>
+    <button id="closeMenu">×</button>
   </div>
 
-  <div class="welcome-modal hidden" id="welcomeModal">
-    <div class="welcome-card">
-      <button id="closeWelcome" class="welcome-close">×</button>
-      <div class="welcome-emoji">✦</div>
-      <h2 id="welcomeTitle">Welcome to QuickPesa!</h2>
-      <p>Your demo account is ready. Explore the practice trading features.</p>
-      <button id="welcomeContinue">Continue</button>
-    </div>
+  <div class="drawer-links">
+    <button data-target="profile">♙ <span>Profile</span><b>›</b></button>
+    <button data-target="deposit">＄ <span>Deposit</span><b>›</b></button>
+    <button data-target="withdraw">↗ <span>Withdraw</span><b>›</b></button>
+    <button data-target="history">▥ <span>History</span><b>›</b></button>
+    <button data-target="referrals">♧ <span>Referrals</span><b>›</b></button>
+    <button data-target="support">▢ <span>Support</span><b>›</b></button>
+    <button data-target="bonus">♢ <span>Bonus</span><b>›</b></button>
+    <button data-target="how">ⓘ <span>How to trade</span><b>›</b></button>
+
+    <button id="darkThemeToggle">
+      ☾ <span>Dark theme</span>
+      <b>●</b>
+    </button>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+  <button class="drawer-logout" id="drawerLogout">
+    ↪ <span>Log out</span>
+  </button>
+
+</aside>
+
+<!-- LOGIN / REGISTER -->
+<div class="auth-overlay" id="authOverlay" aria-hidden="true">
+
+  <div class="auth-card">
+    <button class="close-auth" id="closeAuth">×</button>
+
+    <div class="auth-brand">QUICK<span>PESA</span></div>
+
+    <h2 id="authTitle">Welcome back</h2>
+    <p class="auth-description" id="authDescription">
+      Sign in to your QuickPesa account
+    </p>
+
+    <div class="auth-tabs">
+      <button id="loginTab" class="selected">Login</button>
+      <button id="registerTab">Register</button>
+    </div>
+
+    <form id="authForm">
+
+      <div class="form-field" id="usernameField">
+        <label for="username">USERNAME</label>
+        <input id="username" type="text"
+               placeholder="Choose a username"
+               autocomplete="username">
+      </div>
+
+      <div class="form-field">
+        <label for="email">EMAIL</label>
+        <input id="email" type="email"
+               placeholder="you@example.com"
+               autocomplete="email" required>
+      </div>
+
+      <div class="form-field" id="phoneField">
+        <label for="phone">PHONE NUMBER</label>
+        <input id="phone" type="tel"
+               placeholder="e.g. 0712 345 678"
+               autocomplete="tel">
+      </div>
+
+      <div class="form-field">
+        <label for="password">PASSWORD</label>
+        <div class="password-wrapper">
+          <input id="password" type="password"
+                 placeholder="Enter your password"
+                 autocomplete="current-password" required>
+          <button type="button" id="togglePassword">Show</button>
+        </div>
+      </div>
+
+      <div class="form-field" id="referralField">
+        <label for="referral">REFERRAL CODE (optional)</label>
+        <input id="referral" type="text"
+               placeholder="Enter referral code">
+      </div>
+
+      <button type="submit" class="create-account-btn" id="authSubmit">
+        Login
+      </button>
+
+      <p id="authMessage" class="auth-message" aria-live="polite"></p>
+    </form>
+
+    <p class="switch-auth" id="switchAuthText">
+      Don't have an account?
+      <button type="button" id="switchAuth">Register</button>
+    </p>
+
+  </div>
+</div>
+
+<!-- WELCOME MODAL -->
+<div class="welcome-modal hidden" id="welcomeModal">
+  <div class="welcome-card">
+    <button id="closeWelcome" class="welcome-close">×</button>
+    <div class="welcome-emoji">🎉</div>
+    <h2 id="welcomeTitle">Welcome to QuickPesa!</h2>
+    <p>Your demo account is ready. Explore the practice trading features.</p>
+    <button id="welcomeContinue">Continue</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+
 </body>
-              </html>
-                                  
+  </html>
+                                                           
