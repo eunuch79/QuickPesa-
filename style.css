@@ -250,7 +250,7 @@ button {
 
 .chart-container {
   width: 100%;
-  height: 420px;
+  height: 460px;
   background: #090e19;
   border-top: 1px solid #202b3c;
   border-bottom: 1px solid #202b3c;
@@ -270,7 +270,17 @@ button {
 #priceChart {
   width: 100%;
   height: calc(100% - 55px);
+  min-height: 380px;
   display: block;
+  overflow: visible;
+}
+
+#priceChart line {
+  stroke-width: 2.5px;
+}
+
+#priceChart rect {
+  stroke-width: 1px;
 }
 
 .chart-footer {
@@ -1063,7 +1073,11 @@ button {
   }
 
   .chart-container {
-    height: 420px;
+    height: 460px;
+  }
+
+  #priceChart {
+    min-height: 380px;
   }
 
   .trade-section {
@@ -1082,11 +1096,16 @@ button {
 
 @media (min-width: 700px) {
   .chart-container {
-    height: 500px;
+    height: 520px;
+  }
+
+  #priceChart {
+    min-height: 440px;
   }
 
   .trade-section {
     max-width: 700px;
     margin: auto;
   }
-}
+  }
+  
