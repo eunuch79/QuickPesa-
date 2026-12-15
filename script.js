@@ -335,44 +335,114 @@ function renderHistory(containerId = "historyList") {
 
 function drawChart() {
   const svg = $("priceChart");
-  const values = [];
-  let price = 130;
+  if (!svg) return;
 
-  for (let i = 0; i < 24; i++) {
+  const chartWidth = 600;
+  const chartHeight = 360;
+  const candleCount = 24;
+  const candleSpacing = 25;
+  const candleWidth = 18;
+
+  const values = [];
+  let price = 180;
+
+  for (let i = 0; i < candleCount; i++) {
     const open = price;
-    price += (Math.random() - 0.48) * 25;
+
+    price += (Math.random() - 0.48) * 30;
 
     const close = price;
-    const high = Math.min(245, Math.max(open, close) + Math.random() * 18 + 4);
-    const low = Math.max(10, Math.min(open, close) - Math.random() * 18 - 4);
+
+    const high = Math.min(
+      340,
+      Math.max(open, close) + Math.random() * 28 + 8
+    );
+
+    const low = Math.max(
+      15,
+      Math.min(open, close) - Math.random() * 28 - 8
+    );
 
     values.push({ open, close, high, low });
   }
 
   let markup = "";
 
-  for (let y = 45; y < 260; y += 43) {
-    markup += `<line x1="0" y1="${y}" x2="600" y2="${y}" stroke="#182335" stroke-width="1"/>`;
+  // Horizontal grid lines
+  for (let y = 40; y < chartHeight; y += 45) {
+    markup += `
+      <line
+        x1="0"
+        y1="${y}"
+        x2="${chartWidth}"
+        y2="${y}"
+        stroke="#263449"
+        stroke-width="1"
+      />
+    `;
   }
 
-  for (let x = 50; x < 600; x += 100) {
-    markup += `<line x1="${x}" y1="0" x2="${x}" y2="260" stroke="#182335" stroke-width="1"/>`;
+  // Vertical grid lines
+  for (let x = 50; x < chartWidth; x += 100) {
+    markup += `
+      <line
+        x1="${x}"
+        y1="0"
+        x2="${x}"
+        y2="${chartHeight}"
+        stroke="#263449"
+        stroke-width="1"
+      />
+    `;
   }
 
+  // Candlesticks
   values.forEach((candle, index) => {
-    const x = 10 + index * 25;
-    const color = candle.close >= candle.open ? "#08b981" : "#ef4444";
+    const x = 4 + index * candleSpacing;
+
+    const color = candle.close >= candle.open
+      ? "#08b981"
+      : "#ef4444";
+
     const top = Math.min(candle.open, candle.close);
-    const height = Math.max(4, Math.abs(candle.close - candle.open));
+
+    const height = Math.max(
+      5,
+      Math.abs(candle.close - candle.open)
+    );
+
+    const center = x + candleWidth / 2;
 
     markup += `
-      <line x1="${x + 7}" y1="${candle.high}"
-        x2="${x + 7}" y2="${candle.low}"
-        stroke="${color}" stroke-width="1.5"/>
-      <rect x="${x}" y="${top}" width="14"
-        height="${height}" rx="1" fill="${color}"/>
+      <!-- Candle wick -->
+      <line
+        x1="${center}"
+        y1="${candle.high}"
+        x2="${center}"
+        y2="${candle.low}"
+        stroke="${color}"
+        stroke-width="3"
+        stroke-linecap="round"
+      />
+
+      <!-- Candle body -->
+      <rect
+        x="${x}"
+        y="${top}"
+        width="${candleWidth}"
+        height="${height}"
+        rx="2"
+        fill="${color}"
+      />
     `;
   });
+
+  svg.setAttribute(
+    "viewBox",
+    `0 0 ${chartWidth} ${chartHeight}`
+  );
+
+  svg.setAttribute("preserveAspectRatio", "none");
 
   svg.innerHTML = markup;
 }
@@ -726,3 +796,4 @@ updatePrice();
 checkSession();
 
 chartTimer = setInterval(updatePrice, 3000);
+    
