@@ -41,12 +41,7 @@ const state = {
     : 10000,
 
   prices: {
-    "EUR/USD": 1.08500,
-    "GBP/USD": 1.27000,
-    "USD/JPY": 149.500,
-    "AUD/USD": 0.65500,
-    "USD/CHF": 0.88500,
-    "EUR/GBP": 0.85500
+    "XAUUSD": 0
   },
 
   trades: loadJSON("qp_demo_trades", []),
@@ -59,8 +54,8 @@ if (!Array.isArray(state.chatMessages)) state.chatMessages = [];
 
 let authMode = "login";
 let chartCandles = [];
-let chartPrice = 1.08500;
-let chartMarket = "EUR/USD";
+let chartPrice = 0;
+let chartMarket = "XAUUSD";
 let candleTimer = null;
 
 // ============================================
