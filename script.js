@@ -964,6 +964,7 @@ async function fetchGoldPrice() {
     }
 
     chartPrice = price;
+state.prices["XAUUSD"] = price;
 
     updatePrice();
 
