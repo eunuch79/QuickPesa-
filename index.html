@@ -135,12 +135,27 @@
         </p>
       </section>
 
-      <section class="history-section">
-        <div class="section-heading">
-          <h2>Recent Trades</h2>
+      
+<section class="history-section">
+  <div class="section-heading">
+    <h2>Recent Trades</h2>
+    <button
+      type="button"
+      class="text-button"
+      onclick="navigate('history')"
+    >
+      View all
+    </button>
+  </div>
+
+  <div id="historyList">
+    <p class="empty-state">No demo trades yet.</p>
+  </div>
+</section>
+      
         
-                  onclick="navigate('history')">View all</button>
-        </div>
+                  
+        
         <div id="historyList">
           <p class="empty-state">No demo trades yet.</p>
         </div>
@@ -357,6 +372,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./script.js"></script>
+    
 </body>
-                                                                        </html>
+  </html>
+                                                                        
           
