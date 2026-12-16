@@ -849,8 +849,124 @@ function sendChatMessage() {
   renderChat();
 }
 
+
+
 // ============================================
 // EVENT LISTENERS
 // ============================================
 
-function
+// LOGIN AND REGISTRATION
+$("loginBtn")?.addEventListener("click", () => showAuth("login"));
+$("registerBtn")?.addEventListener("click", () => showAuth("register"));
+$("authClose")?.addEventListener("click", hideAuth);
+
+$("loginTab")?.addEventListener("click", () => setAuthMode("login"));
+$("registerTab")?.addEventListener("click", () => setAuthMode("register"));
+
+$("switchAuth")?.addEventListener("click", () => {
+  setAuthMode(authMode === "login" ? "register" : "login");
+});
+
+$("authForm")?.addEventListener("submit", handleAuthSubmit);
+
+$("authOverlay")?.addEventListener("click", event => {
+  if (event.target === $("authOverlay")) hideAuth();
+});
+
+// DEMO AND REAL MODE
+$("demoModeBtn")?.addEventListener("click", () => setMode("demo"));
+$("realModeBtn")?.addEventListener("click", () => setMode("real"));
+
+// MARKET SELECTION
+$("marketSelect")?.addEventListener("change", initializeChart);
+
+// BUY AND SELL
+$("buyBtn")?.addEventListener("click", () => placeTrade("BUY"));
+$("sellBtn")?.addEventListener("click", () => placeTrade("SELL"));
+
+// STAKE CONTROLS
+$("stakeMinus")?.addEventListener("click", () => changeStake(-10));
+$("stakePlus")?.addEventListener("click", () => changeStake(10));
+$("stakeInput")?.addEventListener("input", updateStakeDisplay);
+
+document.querySelectorAll("[data-amount]").forEach(button => {
+  button.addEventListener("click", () => {
+    $("stakeInput").value = button.dataset.amount;
+    updateStakeDisplay();
+  });
+});
+
+$("stakeMax")?.addEventListener("click", () => {
+  const maximum = Math.min(50000, Math.floor(state.demoBalance / 10) * 10);
+  $("stakeInput").value = Math.max(10, maximum);
+  updateStakeDisplay();
+});
+
+$("stakeMin")?.addEventListener("click", () => {
+  $("stakeInput").value = 10;
+  updateStakeDisplay();
+});
+
+// ACCOUNT DRAWER
+$("accountBtn")?.addEventListener("click", openDrawer);
+$("drawerClose")?.addEventListener("click", closeDrawer);
+$("drawerBackdrop")?.addEventListener("click", closeDrawer);
+
+// LOGOUT
+$("logoutBtn")?.addEventListener("click", logout);
+$("drawerLogout")?.addEventListener("click", logout);
+
+// BOTTOM NAVIGATION
+document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => {
+    navigate(button.dataset.target);
+  });
+});
+
+// CHAT
+$("chatSend")?.addEventListener("click", sendChatMessage);
+
+$("chatInput")?.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    sendChatMessage();
+  }
+});
+
+// WELCOME MODAL
+function closeWelcome() {
+  $("welcomeModal")?.classList.add("hidden");
+}
+
+$("welcomeClose")?.addEventListener("click", closeWelcome);
+$("welcomeContinue")?.addEventListener("click", closeWelcome);
+
+// KEYBOARD CONTROLS
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    hideAuth();
+    closeDrawer();
+    closeWelcome();
+  }
+});
+
+// ============================================
+// APP INITIALIZATION
+// ============================================
+
+function initializeApp() {
+  updateStakeDisplay();
+  renderHistory();
+  renderHistory("fullHistoryList");
+  renderChat();
+
+  setMode("demo");
+  syncAccountUI();
+  initializeChart();
+
+  checkSession().catch(error => {
+    console.error("Could not restore session:", error);
+  });
+}
+
+initializeApp();
