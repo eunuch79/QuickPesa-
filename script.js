@@ -473,29 +473,18 @@ function createCandle(open) {
 
 function initializeChart() {
   chartMarket = "XAUUSD";
-  chartPrice = state.prices[chartMarket] || 0;
 
   chartCandles = [];
 
-  let price = chartPrice -
-    Math.max(Math.abs(chartPrice) * 0.001, 0.0001);
-
-  for (let i = 0; i < 32; i++) {
-    const candle = createCandle(price);
-    chartCandles.push(candle);
-    price = candle.close;
-  }
-
-  chartPrice = price;
-  state.prices[chartMarket] = price;
+  chartPrice = state.prices[chartMarket] || 0;
 
   drawChart();
   updatePrice();
 
   if (candleTimer) clearInterval(candleTimer);
+
   candleTimer = setInterval(moveCandles, 1000);
 }
-
 function drawChart() {
   const svg = $("priceChart");
   if (!svg || !chartCandles.length) return;
