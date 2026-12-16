@@ -29,11 +29,15 @@ module.exports = async (req, res) => {
 
     const result = await response.json();
 
-    if (!response.ok || result.code !== 0 || !result.data) {
-      return res.status(502).json({
-        error: "Unable to retrieve Gold price"
-      });
-    }
+   if (!response.ok || result.code !== 0 || !result.data) {
+  return res.status(502).json({
+    error: "iTick request failed",
+    httpStatus: response.status,
+    itickCode: result.code,
+    itickMessage: result.msg,
+    response: result
+  });
+    } 
 
     const price = Number(result.data.ld);
 
