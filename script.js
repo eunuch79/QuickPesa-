@@ -1,5 +1,5 @@
 
- // QUICKPESA FRONT-END
+// QUICKPESA FRONT-END
 // Supabase authentication + DEMO trading simulation only.
 
 const SUPABASE_URL = "https://gwyoenaevdpkckcnrztm.supabase.co";
@@ -30,6 +30,9 @@ const state = {
 
 let authMode = "login";
 let chartTimer = null;
+let candleTimer = null;
+
+// GENERAL FUNCTIONS
 
 function money(value) {
   return "KSh " + Number(value).toLocaleString("en-KE", {
@@ -333,230 +336,200 @@ function renderHistory(containerId = "historyList") {
 
 // CHART
 
-const chartConfig = {
-  width: 600,
-  height: 360,
-  candleCount: 24,
-  spacing: 25,
-  candleWidth: 16,
-  candles: [],
-  currentPrice: 180
-};
+let chartCandles = [];
+let chartPrice = 1.08500;
+let chartMarket = "EUR/USD";
+let candleDirection = 1;
+
+function getPriceDecimals(market) {
+  return market.includes("JPY") ? 3 : 5;
+}
+
+function formatChartPrice(value) {
+  return Number(value).toFixed(getPriceDecimals(chartMarket));
+}
 
 function createCandle(open) {
-  const close = Math.max(
-    60,
-    Math.min(300, open + (Math.random() - 0.5) * 14)
-  );
+  const change = (Math.random() - 0.48) * 0.00035;
+  const close = open + change;
 
-  const top = Math.min(open, close);
-  const bottom = Math.max(open, close);
+  const wickUp = Math.random() * 0.00008;
+  const wickDown = Math.random() * 0.00008;
 
   return {
     open,
     close,
-    high: Math.max(45, top - (2 + Math.random() * 6)),
-    low: Math.min(315, bottom + (2 + Math.random() * 6)),
-    age: 0
+    high: Math.max(open, close) + wickUp,
+    low: Math.min(open, close) - wickDown
   };
 }
 
 function initializeChart() {
-  chartConfig.candles = [];
+  chartMarket = $("marketSelect")?.value || "EUR/USD";
+  chartPrice = state.prices[chartMarket] || 1.08500;
 
-  let price = 180;
+  chartCandles = [];
 
-  for (let i = 0; i < chartConfig.candleCount; i++) {
+  let price = chartPrice - 0.001;
+
+  for (let i = 0; i < 32; i++) {
     const candle = createCandle(price);
-    chartConfig.candles.push(candle);
+    chartCandles.push(candle);
     price = candle.close;
   }
 
-  chartConfig.currentPrice = price;
+  chartPrice = price;
+  drawChart();
+
+  if (candleTimer) clearInterval(candleTimer);
+
+  candleTimer = setInterval(moveCandles, 1000);
 }
 
 function drawChart() {
   const svg = $("priceChart");
   if (!svg) return;
 
-  const width = chartConfig.width;
-  const height = chartConfig.height;
+  const width = 600;
+  const height = 360;
+  const top = 15;
+  const bottom = 325;
+  const candleWidth = 11;
+  const gap = 7;
+  const step = candleWidth + gap;
 
-  let markup = "";
+  const values = chartCandles.flatMap(c => [c.high, c.low]);
+  if (!values.length) return;
 
-  // Horizontal grid lines
-  for (let y = 40; y < height; y += 45) {
-    markup += `
-      <line
-        x1="0"
-        y1="${y}"
-        x2="${width}"
-        y2="${y}"
-        stroke="#263449"
-        stroke-width="1.5"
-      />
+  const highest = Math.max(...values);
+  const lowest = Math.min(...values);
+  const range = Math.max(highest - lowest, 0.0001);
+  const padding = range * 0.18;
+
+  const maxPrice = highest + padding;
+  const minPrice = lowest - padding;
+
+  const y = value =>
+    bottom - ((value - minPrice) / (maxPrice - minPrice)) * (bottom - top);
+
+  let html = "";
+
+  for (let i = 0; i < 5; i++) {
+    const lineY = top + i * ((bottom - top) / 4);
+
+    html += `
+      <line x1="0" y1="${lineY}" x2="${width}" y2="${lineY}"
+        stroke="#283449" stroke-width="1" stroke-dasharray="3 5"/>
     `;
   }
 
-  // Vertical grid lines
-  for (let x = 50; x < width; x += 100) {
-    markup += `
-      <line
-        x1="${x}"
-        y1="0"
-        x2="${x}"
-        y2="${height}"
-        stroke="#263449"
-        stroke-width="1.5"
-      />
-    `;
-  }
+  chartCandles.forEach((candle, index) => {
+    const x = 8 + index * step;
+    const bullish = candle.close >= candle.open;
+    const color = bullish ? "#08b981" : "#ef4444";
 
-  // Candlesticks
-  chartConfig.candles.forEach((candle, index) => {
-    const x = 5 + index * chartConfig.spacing;
-    const center = x + chartConfig.candleWidth / 2;
+    const openY = y(candle.open);
+    const closeY = y(candle.close);
+    const highY = y(candle.high);
+    const lowY = y(candle.low);
 
-    const color = candle.close >= candle.open
-      ? "#08b981"
-      : "#ef4444";
+    const bodyY = Math.min(openY, closeY);
+    const bodyHeight = Math.max(Math.abs(closeY - openY), 3);
 
-    const top = Math.min(candle.open, candle.close);
-    const bodyHeight = Math.max(
-      4,
-      Math.abs(candle.close - candle.open)
-    );
+    html += `
+      <line x1="${x + candleWidth / 2}" y1="${highY}"
+        x2="${x + candleWidth / 2}" y2="${lowY}"
+        stroke="${color}" stroke-width="1.5"/>
 
-    const bottom = top + bodyHeight;
-
-    markup += `
-      <line
-        x1="${center}"
-        y1="${Math.max(5, candle.high)}"
-        x2="${center}"
-        y2="${Math.min(355, candle.low)}"
-        stroke="${color}"
-        stroke-width="2.5"
-        stroke-linecap="round"
-      />
-
-      <rect
-        x="${x}"
-        y="${top}"
-        width="${chartConfig.candleWidth}"
-        height="${bodyHeight}"
-        rx="1"
-        fill="${color}"
-      />
+      <rect x="${x}" y="${bodyY}"
+        width="${candleWidth}" height="${bodyHeight}"
+        fill="${color}" rx="1"/>
     `;
   });
 
+  const last = chartCandles[chartCandles.length - 1];
+  const currentY = y(last.close);
+
+  html += `
+    <line x1="0" y1="${currentY}" x2="${width}" y2="${currentY}"
+      stroke="#3978ff" stroke-width="1" stroke-dasharray="5 4"/>
+
+    <text x="590" y="${Math.max(12, currentY - 5)}"
+      text-anchor="end" fill="#3978ff" font-size="11">
+      ${formatChartPrice(last.close)}
+    </text>
+  `;
+
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  svg.setAttribute("preserveAspectRatio", "none");
-  svg.innerHTML = markup;
+  svg.innerHTML = html;
 }
 
-function animateChart() {
-  if (!chartConfig.candles.length) {
-    initializeChart();
-  }
+function moveCandles() {
+  if (!chartCandles.length) return;
 
-  const candles = chartConfig.candles;
-  const current = candles[candles.length - 1];
+  const last = chartCandles[chartCandles.length - 1];
 
-  // Small continuous upward and downward movement
-  const movement = (Math.random() - 0.5) * 7;
+  const movement = (Math.random() - 0.48) * 0.00012;
+  const nextPrice = last.close + movement;
 
-  chartConfig.currentPrice = Math.max(
-    60,
-    Math.min(300, chartConfig.currentPrice + movement)
-  );
+  last.close = nextPrice;
+  last.high = Math.max(last.high, nextPrice);
+  last.low = Math.min(last.low, nextPrice);
 
-  current.close = chartConfig.currentPrice;
-  current.age++;
-
-  // Keep wicks short
-  const top = Math.min(current.open, current.close);
-  const bottom = Math.max(current.open, current.close);
-
-  current.high = Math.max(
-    45,
-    Math.min(current.high, top - (2 + Math.random() * 5))
-  );
-
-  current.low = Math.min(
-    315,
-    Math.max(current.low, bottom + (2 + Math.random() * 5))
-  );
-
-  // Form the next candle
-  if (current.age >= 6) {
-    candles.push(createCandle(chartConfig.currentPrice));
-
-    if (candles.length > chartConfig.candleCount) {
-      candles.shift();
-    }
-  }
+  chartPrice = nextPrice;
+  state.price = nextPrice;
+  state.prices[chartMarket] = nextPrice;
 
   drawChart();
 }
 
 function updatePrice() {
-  const pair = $("marketSelect").value;
-  const base = state.prices[pair] || 1.085;
-  const decimals = pair.includes("JPY") ? 3 : 5;
+  const marketSelect = $("marketSelect");
+  if (!marketSelect) return;
 
-  state.price = Math.max(
-    0.0001,
-    state.price + (Math.random() - 0.5) * base * 0.00004
-  );
+  const selectedMarket = marketSelect.value;
 
-  const price = state.price.toFixed(decimals);
+  if (selectedMarket !== chartMarket) {
+    chartMarket = selectedMarket;
+    initializeChart();
+  }
 
-  $("marketSubtitle").textContent = pair + " Market";
-  $("marketPrice").textContent = price;
-  $("summaryPrice").textContent = price;
-  $("marketChange").textContent = "Simulated price";
+  const priceElement = $("currentPrice");
 
-  animateChart();
+  if (priceElement) {
+    priceElement.textContent = formatChartPrice(chartPrice);
+  }
+
+  const marketElement = $("selectedMarket");
+  if (marketElement) {
+    marketElement.textContent = chartMarket;
+  }
 }
 
-// STAKE CONTROLS
+// TRADING
 
-function updateStakeUI() {
-  const amount = Math.max(0, Number($("stake").value) || 0);
-
-  $("summaryStake").textContent = money(amount);
-
-  document.querySelectorAll(".quick-amounts button").forEach(button => {
-    button.classList.toggle(
-      "chosen",
-      Number(button.dataset.amount) === amount
-    );
-  });
+function saveTrades() {
+  localStorage.setItem("qp_demo_trades", JSON.stringify(state.trades));
 }
 
-// DEMO TRADING
+function saveBalance() {
+  localStorage.setItem("qp_demo_balance", String(state.demoBalance));
+  renderBalance();
+}
 
-async function placeDemoTrade(direction) {
+function placeTrade(direction) {
   if (state.mode !== "demo") {
-    $("tradeMessage").textContent = "Real trading is not connected. Switch to DEMO.";
+    $("tradeMessage").textContent = "Real trading is not connected.";
     return;
   }
 
   if (state.busy) return;
 
-  if (!state.user) {
-    showAuth("login");
-    setAuthMessage("Please log in to use your demo account.");
-    return;
-  }
-
-  const stake = Number($("stake").value);
+  const stakeInput = $("stakeInput");
+  const stake = Number(stakeInput?.value);
 
   if (!Number.isFinite(stake) || stake < 10 || stake > 50000) {
-    $("tradeMessage").textContent =
-      "Enter a stake between KSh 10 and KSh 50,000.";
+    $("tradeMessage").textContent = "Enter a stake between KSh 10 and KSh 50,000.";
     return;
   }
 
@@ -565,66 +538,72 @@ async function placeDemoTrade(direction) {
     return;
   }
 
+  const market = $("marketSelect")?.value || "EUR/USD";
+  const entryPrice = state.prices[market] || chartPrice;
+
   state.busy = true;
   state.demoBalance -= stake;
+  saveBalance();
 
-  localStorage.setItem("qp_demo_balance", String(state.demoBalance));
-  renderBalance();
+  $("buyBtn").disabled = true;
+  $("sellBtn").disabled = true;
 
-  const startPrice = state.price;
-  const pair = $("marketSelect").value;
-  let remaining = 10;
-
-  $("tradeMessage").textContent =
-    `${direction} demo trade running · ${remaining}s remaining`;
-
-  const timer = setInterval(() => {
-    remaining--;
-    $("tradeMessage").textContent =
-      `${direction} demo trade running · ${remaining}s remaining`;
-  }, 1000);
-
-  await new Promise(resolve => setTimeout(resolve, 10000));
-  clearInterval(timer);
-
-  const movement = (Math.random() - 0.49) * startPrice * 0.0008;
-  state.price = Math.max(0.0001, startPrice + movement);
-
-  const won = direction === "BUY"
-    ? state.price > startPrice
-    : state.price < startPrice;
-
-  const profit = won ? stake * 0.8 : 0;
-
-  if (won) state.demoBalance += stake + profit;
+  $("tradeMessage").textContent = `${direction} trade placed. Waiting 10 seconds...`;
 
   const trade = {
-    id: Date.now(),
     direction,
-    market: pair,
+    market,
     stake,
-    profit,
-    result: won ? "WON" : "LOST",
-    time: new Date().toISOString(),
-    openPrice: startPrice,
-    closePrice: state.price
+    entryPrice,
+    result: "PENDING",
+    profit: 0,
+    time: new Date().toISOString()
   };
 
-  state.trades.unshift(trade);
-  state.trades = state.trades.slice(0, 100);
+  setTimeout(() => {
+    const exitPrice = state.prices[market] || chartPrice;
 
-  localStorage.setItem("qp_demo_balance", String(state.demoBalance));
-  localStorage.setItem("qp_demo_trades", JSON.stringify(state.trades));
+    const won = direction === "BUY"
+      ? exitPrice > entryPrice
+      : exitPrice < entryPrice;
 
-  state.busy = false;
+    if (won) {
+      trade.result = "WON";
+      trade.profit = stake * 0.8;
+      state.demoBalance += stake + trade.profit;
+    } else {
+      trade.result = "LOST";
+      trade.profit = 0;
+    }
+
+    state.trades.unshift(trade);
+    state.trades = state.trades.slice(0, 100);
+
+    saveTrades();
+    saveBalance();
+
+    state.busy = false;
+    $("buyBtn").disabled = false;
+    $("sellBtn").disabled = false;
+
+    $("tradeMessage").textContent = won
+      ? `Trade WON! Profit: ${money(trade.profit)}`
+      : `Trade LOST. Stake: ${money(stake)}`;
+
+    renderHistory();
+    renderHistory("fullHistoryList");
+  }, 10000);
+}
+
+// MODE
+
+function setMode(mode) {
+  state.mode = mode === "real" ? "real" : "demo";
+
+  $("demoModeBtn")?.classList.toggle("selected", state.mode === "demo");
+  $("realModeBtn")?.classList.toggle("selected", state.mode === "real");
 
   renderBalance();
-  renderHistory();
-  updatePrice();
-
-  $("tradeMessage").textContent = won
-    ? `Demo result: WON · Profit ${money(profit)} (80% simulated payout).`
-    : `Demo result: LOST · ${money(stake)} deducted from practice balance.`;
 }
 
 // CHAT
@@ -634,13 +613,7 @@ function renderChat() {
   if (!container) return;
 
   if (!state.chatMessages.length) {
-    container.innerHTML = `
-      <div class="chat-empty">
-        <span>▢</span>
-        <h3>Welcome to QuickPesa Support</h3>
-        <p>No messages yet.</p>
-      </div>
-    `;
+    container.innerHTML = '<p class="empty-state">No messages yet.</p>';
     return;
   }
 
@@ -650,22 +623,21 @@ function renderChat() {
       <small>${new Date(message.time).toLocaleString()}</small>
     </div>
   `).join("");
+
+  container.scrollTop = container.scrollHeight;
 }
 
-$("chatForm").addEventListener("submit", event => {
-  event.preventDefault();
-
+function sendChatMessage() {
   const input = $("chatInput");
-  const message = input.value.trim();
+  if (!input) return;
 
+  const message = input.value.trim();
   if (!message) return;
 
   state.chatMessages.push({
     text: message,
     time: new Date().toISOString()
   });
-
-  state.chatMessages = state.chatMessages.slice(-100);
 
   localStorage.setItem(
     "qp_chat_messages",
@@ -674,144 +646,68 @@ $("chatForm").addEventListener("submit", event => {
 
   input.value = "";
   renderChat();
-});
-
-// This is local-only chat history, not a message delivered to support.
-
-// TOP TRADERS PERIOD FILTERS
-
-document.querySelectorAll(".period-tabs button").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".period-tabs button").forEach(item => {
-      item.classList.remove("selected");
-    });
-
-    button.classList.add("selected");
-  });
-});
-
-// DARK THEME SWITCH
-
-$("darkThemeToggle").addEventListener("click", () => {
-  document.body.classList.toggle("light-theme");
-
-  const enabled = document.body.classList.contains("light-theme");
-
-  localStorage.setItem("qp_light_theme", enabled ? "yes" : "no");
-
-  $("darkThemeToggle").querySelector("b").textContent =
-    enabled ? "○" : "●";
-});
-
-if (localStorage.getItem("qp_light_theme") === "yes") {
-  document.body.classList.add("light-theme");
-  $("darkThemeToggle").querySelector("b").textContent = "○";
 }
 
 // EVENT LISTENERS
 
-$("openLogin").addEventListener("click", () => showAuth("login"));
-$("openRegister").addEventListener("click", () => showAuth("register"));
+$("loginBtn")?.addEventListener("click", () => showAuth("login"));
+$("registerBtn")?.addEventListener("click", () => showAuth("register"));
 
-$("closeAuth").addEventListener("click", hideAuth);
+$("loginTab")?.addEventListener("click", () => setAuthMode("login"));
+$("registerTab")?.addEventListener("click", () => setAuthMode("register"));
 
-$("loginTab").addEventListener("click", () => setAuthMode("login"));
-$("registerTab").addEventListener("click", () => setAuthMode("register"));
-
-$("switchAuth").addEventListener("click", () => {
+$("switchAuth")?.addEventListener("click", () => {
   setAuthMode(authMode === "login" ? "register" : "login");
 });
 
-$("togglePassword").addEventListener("click", () => {
-  const password = $("password");
-  password.type = password.type === "password" ? "text" : "password";
-  $("togglePassword").textContent =
-    password.type === "password" ? "Show" : "Hide";
-});
+$("authClose")?.addEventListener("click", hideAuth);
+$("logoutBtn")?.addEventListener("click", logout);
 
-// NAVIGATION
+$("accountBtn")?.addEventListener("click", openDrawer);
+$("drawerClose")?.addEventListener("click", closeDrawer);
+$("drawerBackdrop")?.addEventListener("click", closeDrawer);
 
 document.querySelectorAll(".nav-item").forEach(button => {
-  button.addEventListener("click", () => navigate(button.dataset.target));
-});
-
-document.querySelectorAll(".drawer-links button[data-target]").forEach(button => {
-  button.addEventListener("click", () => navigate(button.dataset.target));
-});
-
-document.querySelectorAll("[data-back]").forEach(button => {
-  button.addEventListener("click", () => navigate(button.dataset.back));
-});
-
-$("openMenu").addEventListener("click", openDrawer);
-$("closeMenu").addEventListener("click", closeDrawer);
-$("drawerBackdrop").addEventListener("click", closeDrawer);
-
-$("drawerLogout").addEventListener("click", logout);
-$("profileLogout").addEventListener("click", logout);
-
-$("viewAllHistory").addEventListener("click", () => navigate("history"));
-
-// ACCOUNT MODE
-
-$("demoMode").addEventListener("click", () => {
-  state.mode = "demo";
-
-  $("demoMode").classList.add("active");
-  $("realMode").classList.remove("active");
-
-  renderBalance();
-});
-
-$("realMode").addEventListener("click", () => {
-  state.mode = "real";
-
-  $("realMode").classList.add("active");
-  $("demoMode").classList.remove("active");
-
-  renderBalance();
-});
-
-$("depositBtn").addEventListener("click", () => navigate("deposit"));
-
-// STAKE BUTTONS
-
-$("stake").addEventListener("input", updateStakeUI);
-
-document.querySelectorAll(".quick-amounts button").forEach(button => {
   button.addEventListener("click", () => {
-    $("stake").value = button.dataset.amount;
-    updateStakeUI();
+    navigate(button.dataset.target);
   });
 });
 
-$("stakeMinus").addEventListener("click", () => {
-  $("stake").value = Math.max(
-    10,
-    (Number($("stake").value) || 10) - 10
-  );
-  updateStakeUI();
+$("demoModeBtn")?.addEventListener("click", () => setMode("demo"));
+$("realModeBtn")?.addEventListener("click", () => setMode("real"));
+
+$("buyBtn")?.addEventListener("click", () => placeTrade("BUY"));
+$("sellBtn")?.addEventListener("click", () => placeTrade("SELL"));
+
+$("marketSelect")?.addEventListener("change", () => {
+  initializeChart();
+  updatePrice();
 });
 
-$("stakePlus").addEventListener("click", () => {
-  $("stake").value = Math.min(
-    50000,
-    (Number($("stake").value) || 0) + 10
-  );
-  updateStakeUI();
+$("chatSend")?.addEventListener("click", sendChatMessage);
+
+$("chatInput")?.addEventListener("keydown", event => {
+  if (event.key === "Enter") sendChatMessage();
 });
 
-$("stakeMin").addEventListener("click", () => {
-  $("stake").value = 10;
-  updateStakeUI();
+$("welcomeClose")?.addEventListener("click", () => {
+  $("welcomeModal").classList.add("hidden");
 });
 
-$("stakeMax").addEventListener("click", () => {
-  $("stake").value = Math.min(50000, state.demoBalance);
-  updateStakeUI();
+$("welcomeContinue")?.addEventListener("click", () => {
+  $("welcomeModal").classList.add("hidden");
 });
 
-// TRADE BUTTONS
+// INITIALIZATION
 
-$("buyBtn").addEventListener("click", () => placeDemoTrade("BUY"));
-$("sellBtn").addEventListener("click",
+initializeChart();
+updatePrice();
+checkSession();
+
+renderBalance();
+renderHistory();
+renderChat();
+syncAccountUI();
+
+chartTimer = setInterval(updatePrice, 1000);
+     
