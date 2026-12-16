@@ -1,20 +1,41 @@
 
-// QUICKPESA FRONT-END
-// Supabase authentication + DEMO trading simulation only.
+// ============================================
+// QUICKPESA - COMPLETE SCRIPT.JS
+// Supabase authentication
+// DEMO trading simulation only
+// ============================================
 
 const SUPABASE_URL = "https://gwyoenaevdpkckcnrztm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_h6hn_x6z8vZglDVWoPhmRw_qeZrUFfQ";
+
+if (!window.supabase) {
+  throw new Error("Supabase library did not load. Check the CDN script in index.html.");
+}
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = id => document.getElementById(id);
 
+function loadJSON(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const savedBalance = Number(localStorage.getItem("qp_demo_balance"));
+
 const state = {
   mode: "demo",
   page: "trade",
   user: null,
-  demoBalance: Number(localStorage.getItem("qp_demo_balance") || 10000),
-  price: 1.08500,
+
+  demoBalance: Number.isFinite(savedBalance) && savedBalance >= 0
+    ? savedBalance
+    : 10000,
+
   prices: {
     "EUR/USD": 1.08500,
     "GBP/USD": 1.27000,
@@ -23,15 +44,21 @@ const state = {
     "USD/CHF": 0.88500,
     "EUR/GBP": 0.85500
   },
-  trades: JSON.parse(localStorage.getItem("qp_demo_trades") || "[]"),
-  busy: false,
-  chatMessages: JSON.parse(localStorage.getItem("qp_chat_messages") || "[]")
+
+  trades: loadJSON("qp_demo_trades", []),
+  chatMessages: loadJSON("qp_chat_messages", []),
+  busy: false
 };
 
 let authMode = "login";
+let chartCandles = [];
+let chartPrice = 1.08500;
+let chartMarket = "EUR/USD";
 let candleTimer = null;
 
-// GENERAL FUNCTIONS
+// ============================================
+// GENERAL HELPERS
+// ============================================
 
 function money(value) {
   return "KSh " + Number(value).toLocaleString("en-KE", {
@@ -50,7 +77,17 @@ function escapeHTML(value) {
   }[char]));
 }
 
+function getPriceDecimals(market) {
+  return market.includes("JPY") ? 3 : 5;
+}
+
+function formatPrice(value, market = chartMarket) {
+  return Number(value).toFixed(getPriceDecimals(market));
+}
+
+// ============================================
 // AUTHENTICATION
+// ============================================
 
 function setAuthMessage(message, good = false) {
   const element = $("authMessage");
@@ -66,6 +103,7 @@ function showAuth(mode = "login") {
 
   overlay.classList.add("show");
   overlay.setAttribute("aria-hidden", "false");
+
   setAuthMode(mode);
 }
 
@@ -78,48 +116,53 @@ function hideAuth() {
 }
 
 function setAuthMode(mode) {
-  authMode = mode;
-  const register = mode === "register";
+  authMode = mode === "register" ? "register" : "login";
+
+  const registering = authMode === "register";
 
   if ($("authTitle")) {
-    $("authTitle").textContent = register
+    $("authTitle").textContent = registering
       ? "Create your account"
       : "Welcome back";
   }
 
   if ($("authDescription")) {
-    $("authDescription").textContent = register
+    $("authDescription").textContent = registering
       ? "Create your QuickPesa account"
       : "Sign in to your QuickPesa account";
   }
 
   if ($("authSubmit")) {
-    $("authSubmit").textContent = register ? "Create Account" : "Login";
+    $("authSubmit").textContent = registering
+      ? "Create Account"
+      : "Login";
   }
 
   ["usernameField", "phoneField", "referralField"].forEach(id => {
-    $(id)?.classList.toggle("hidden", !register);
+    $(id)?.classList.toggle("hidden", !registering);
   });
 
-  if ($("username")) $("username").required = register;
+  if ($("username")) {
+    $("username").required = registering;
+  }
 
-  $("loginTab")?.classList.toggle("selected", !register);
-  $("registerTab")?.classList.toggle("selected", register);
+  $("loginTab")?.classList.toggle("selected", !registering);
+  $("registerTab")?.classList.toggle("selected", registering);
 
   const switchText = $("switchAuthText");
 
-  if (switchText?.firstChild) {
-    switchText.firstChild.textContent = register
+  if (switchText?.firstChild?.nodeType === Node.TEXT_NODE) {
+    switchText.firstChild.textContent = registering
       ? "Already have an account? "
       : "Don't have an account? ";
   }
 
   if ($("switchAuth")) {
-    $("switchAuth").textContent = register ? "Sign in" : "Register";
+    $("switchAuth").textContent = registering ? "Sign in" : "Register";
   }
 
   if ($("password")) {
-    $("password").autocomplete = register
+    $("password").autocomplete = registering
       ? "new-password"
       : "current-password";
   }
@@ -128,23 +171,27 @@ function setAuthMode(mode) {
   setAuthMessage("");
 }
 
-const guestActions = $("guestActions");
-const userActions = $("userActions");
-const authForm = $("authForm");
-
 function syncAccountUI() {
   const loggedIn = !!state.user;
 
-  guestActions?.classList.toggle("hidden", loggedIn);
-  userActions?.classList.toggle("hidden", !loggedIn);
+  $("guestActions")?.classList.toggle("hidden", loggedIn);
+  $("userActions")?.classList.toggle("hidden", !loggedIn);
 
   const name = state.user?.user_metadata?.username ||
     state.user?.email?.split("@")[0] ||
-    "Account";
+    "Guest";
 
-  if ($("headerUsername")) $("headerUsername").textContent = name;
-  if ($("drawerName")) $("drawerName").textContent = name;
-  if ($("profileName")) $("profileName").textContent = name;
+  if ($("headerUsername")) {
+    $("headerUsername").textContent = name;
+  }
+
+  if ($("drawerName")) {
+    $("drawerName").textContent = name;
+  }
+
+  if ($("profileName")) {
+    $("profileName").textContent = name;
+  }
 
   if ($("profileEmail")) {
     $("profileEmail").textContent = state.user?.email || "Not signed in";
@@ -175,7 +222,9 @@ function renderBalance() {
   const demo = state.mode === "demo";
 
   if ($("balanceLabel")) {
-    $("balanceLabel").textContent = demo ? "DEMO BALANCE" : "REAL BALANCE";
+    $("balanceLabel").textContent = demo
+      ? "DEMO BALANCE"
+      : "REAL BALANCE";
   }
 
   if ($("balance")) {
@@ -184,19 +233,24 @@ function renderBalance() {
       : "Not connected";
   }
 
-  if ($("tradeModeLabel")) {
-    $("tradeModeLabel").textContent = demo ? "DEMO" : "REAL";
-    $("tradeModeLabel").classList.toggle("real-pill", !demo);
-  }
-
   if ($("drawerBalance")) {
     $("drawerBalance").textContent = demo
       ? money(state.demoBalance)
       : "Real wallet not connected";
   }
 
-  if ($("buyBtn")) $("buyBtn").disabled = !demo || state.busy;
-  if ($("sellBtn")) $("sellBtn").disabled = !demo || state.busy;
+  if ($("tradeModeLabel")) {
+    $("tradeModeLabel").textContent = demo ? "DEMO" : "REAL";
+    $("tradeModeLabel").classList.toggle("real-pill", !demo);
+  }
+
+  if ($("buyBtn")) {
+    $("buyBtn").disabled = !demo || state.busy;
+  }
+
+  if ($("sellBtn")) {
+    $("sellBtn").disabled = !demo || state.busy;
+  }
 
   if ($("tradeMessage") && !state.busy) {
     $("tradeMessage").textContent = demo
@@ -207,20 +261,36 @@ function renderBalance() {
 
 async function afterLogin(user, showWelcome = false) {
   state.user = user;
+
   syncAccountUI();
   hideAuth();
 
   if (showWelcome && $("welcomeModal")) {
     if ($("welcomeTitle")) {
-      $("welcomeTitle").textContent =
-        `Welcome, ${user.user_metadata?.username || user.email?.split("@")[0] || "Trader"}!`;
+      const name = user.user_metadata?.username ||
+        user.email?.split("@")[0] ||
+        "Trader";
+
+      $("welcomeTitle").textContent = `Welcome, ${name}!`;
     }
 
     $("welcomeModal").classList.remove("hidden");
   }
 }
 
-authForm?.addEventListener("submit", async event => {
+async function checkSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    console.error("Session error:", error.message);
+    return;
+  }
+
+  state.user = data.session?.user || null;
+  syncAccountUI();
+}
+
+$("authForm")?.addEventListener("submit", async event => {
   event.preventDefault();
 
   const email = $("email")?.value.trim().toLowerCase();
@@ -256,7 +326,11 @@ authForm?.addEventListener("submit", async event => {
         email,
         password,
         options: {
-          data: { username, phone, referral }
+          data: {
+            username,
+            phone,
+            referral
+          }
         }
       });
 
@@ -264,7 +338,7 @@ authForm?.addEventListener("submit", async event => {
 
       if (!data.session) {
         setAuthMessage(
-          "Account created, but Supabase email confirmation is still enabled. Check your Supabase authentication settings."
+          "Account created, but email confirmation is still enabled in Supabase. Disable confirmation to allow direct login."
         );
         return;
       }
@@ -279,7 +353,7 @@ authForm?.addEventListener("submit", async event => {
 
       if (error) throw error;
 
-      await afterLogin(data.user, false);
+      await afterLogin(data.user);
     }
 
   } catch (error) {
@@ -293,27 +367,13 @@ authForm?.addEventListener("submit", async event => {
   }
 });
 
-async function checkSession() {
-  const { data, error } = await db.auth.getSession();
-
-  if (error) {
-    console.error(error);
-    return;
-  }
-
-  if (data.session) {
-    await afterLogin(data.session.user);
-  } else {
-    state.user = null;
-    syncAccountUI();
-  }
-}
-
 db.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") {
     state.user = null;
     syncAccountUI();
-  } else if (event === "SIGNED_IN" && session) {
+  }
+
+  if (event === "SIGNED_IN" && session) {
     state.user = session.user;
     syncAccountUI();
   }
@@ -333,7 +393,9 @@ async function logout() {
   showAuth("login");
 }
 
+// ============================================
 // NAVIGATION
+// ============================================
 
 function navigate(page) {
   const target = $(page + "Page");
@@ -347,14 +409,26 @@ function navigate(page) {
   state.page = page;
 
   document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle("active", button.dataset.target === page);
+    button.classList.toggle(
+      "active",
+      button.dataset.target === page
+    );
   });
 
   closeDrawer();
-  window.scrollTo({ top: 0, behavior: "smooth" });
 
-  if (page === "history") renderHistory("fullHistoryList");
-  if (page === "chat") renderChat();
+  if (page === "history") {
+    renderHistory("fullHistoryList");
+  }
+
+  if (page === "chat") {
+    renderChat();
+  }
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
 function openDrawer() {
@@ -367,7 +441,16 @@ function closeDrawer() {
   $("drawerBackdrop")?.classList.remove("show");
 }
 
-// HISTORY
+// ============================================
+// TRADE HISTORY
+// ============================================
+
+function saveTrades() {
+  localStorage.setItem(
+    "qp_demo_trades",
+    JSON.stringify(state.trades)
+  );
+}
 
 function renderHistory(containerId = "historyList") {
   const element = $(containerId);
@@ -383,36 +466,40 @@ function renderHistory(containerId = "historyList") {
     containerId === "historyList" ? 5 : 100
   );
 
-  element.innerHTML = rows.map(trade => `
-    <div class="history-row">
-      <div>
-        <strong>${escapeHTML(trade.direction)} · ${escapeHTML(trade.market)}</strong>
-        <small>${new Date(trade.time).toLocaleString()} · ${money(trade.stake)}</small>
+  element.innerHTML = rows.map(trade => {
+    const won = trade.result === "WON";
+
+    return `
+      <div class="history-row">
+        <div>
+          <strong>
+            ${escapeHTML(trade.direction)} · ${escapeHTML(trade.market)}
+          </strong>
+          <small>
+            ${new Date(trade.time).toLocaleString()}
+            · ${money(trade.stake)}
+          </small>
+        </div>
+
+        <strong class="${won ? "result-win" : "result-loss"}">
+          ${won ? "+" : "−"}
+          ${money(won ? trade.profit : trade.stake)}
+        </strong>
       </div>
-      <strong class="${trade.result === "WON" ? "result-win" : "result-loss"}">
-        ${trade.result === "WON" ? "+" : "−"}
-        ${money(trade.result === "WON" ? trade.profit : trade.stake)}
-      </strong>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
-// CHART
-
-let chartCandles = [];
-let chartPrice = 1.08500;
-let chartMarket = "EUR/USD";
-
-function getPriceDecimals(market) {
-  return market.includes("JPY") ? 3 : 5;
-}
-
-function formatChartPrice(value) {
-  return Number(value).toFixed(getPriceDecimals(chartMarket));
-}
+// ============================================
+// CANDLESTICK CHART
+// ============================================
 
 function createCandle(open) {
-  const volatility = Math.max(Math.abs(open) * 0.0002, 0.00001);
+  const volatility = Math.max(
+    Math.abs(open) * 0.0002,
+    0.00001
+  );
+
   const change = (Math.random() - 0.48) * volatility;
   const close = open + change;
 
@@ -429,11 +516,13 @@ function createCandle(open) {
 
 function initializeChart() {
   chartMarket = $("marketSelect")?.value || "EUR/USD";
+
   chartPrice = state.prices[chartMarket] || 1.08500;
 
   chartCandles = [];
 
-  let price = chartPrice - Math.max(Math.abs(chartPrice) * 0.001, 0.0001);
+  let price = chartPrice -
+    Math.max(Math.abs(chartPrice) * 0.001, 0.0001);
 
   for (let i = 0; i < 32; i++) {
     const candle = createCandle(price);
@@ -442,41 +531,52 @@ function initializeChart() {
   }
 
   chartPrice = price;
-  state.price = price;
   state.prices[chartMarket] = price;
 
   drawChart();
   updatePrice();
 
-  if (candleTimer) clearInterval(candleTimer);
+  if (candleTimer) {
+    clearInterval(candleTimer);
+  }
+
   candleTimer = setInterval(moveCandles, 1000);
 }
 
 function drawChart() {
   const svg = $("priceChart");
-  if (!svg) return;
+  if (!svg || !chartCandles.length) return;
 
   const width = 600;
   const height = 360;
   const top = 15;
   const bottom = 325;
+
   const candleWidth = 11;
   const gap = 7;
   const step = candleWidth + gap;
 
-  const values = chartCandles.flatMap(c => [c.high, c.low]);
-  if (!values.length) return;
+  const values = chartCandles.flatMap(candle => [
+    candle.high,
+    candle.low
+  ]);
 
   const highest = Math.max(...values);
   const lowest = Math.min(...values);
-  const range = Math.max(highest - lowest, Math.abs(highest) * 0.0001);
+
+  const range = Math.max(
+    highest - lowest,
+    Math.abs(highest) * 0.0001
+  );
+
   const padding = range * 0.18;
 
   const maxPrice = highest + padding;
   const minPrice = lowest - padding;
 
-  const y = value =>
-    bottom - ((value - minPrice) / (maxPrice - minPrice)) * (bottom - top);
+  const y = value => bottom -
+    ((value - minPrice) / (maxPrice - minPrice)) *
+    (bottom - top);
 
   let html = "";
 
@@ -484,13 +584,21 @@ function drawChart() {
     const lineY = top + i * ((bottom - top) / 4);
 
     html += `
-      <line x1="0" y1="${lineY}" x2="${width}" y2="${lineY}"
-        stroke="#283449" stroke-width="1" stroke-dasharray="3 5"/>
+      <line
+        x1="0"
+        y1="${lineY}"
+        x2="${width}"
+        y2="${lineY}"
+        stroke="#283449"
+        stroke-width="1"
+        stroke-dasharray="3 5"
+      />
     `;
   }
 
   chartCandles.forEach((candle, index) => {
     const x = 8 + index * step;
+
     const bullish = candle.close >= candle.open;
     const color = bullish ? "#08b981" : "#ef4444";
 
@@ -500,16 +608,29 @@ function drawChart() {
     const lowY = y(candle.low);
 
     const bodyY = Math.min(openY, closeY);
-    const bodyHeight = Math.max(Math.abs(closeY - openY), 3);
+    const bodyHeight = Math.max(
+      Math.abs(closeY - openY),
+      3
+    );
 
     html += `
-      <line x1="${x + candleWidth / 2}" y1="${highY}"
-        x2="${x + candleWidth / 2}" y2="${lowY}"
-        stroke="${color}" stroke-width="1.5"/>
+      <line
+        x1="${x + candleWidth / 2}"
+        y1="${highY}"
+        x2="${x + candleWidth / 2}"
+        y2="${lowY}"
+        stroke="${color}"
+        stroke-width="1.5"
+      />
 
-      <rect x="${x}" y="${bodyY}"
-        width="${candleWidth}" height="${bodyHeight}"
-        fill="${color}" rx="1"/>
+      <rect
+        x="${x}"
+        y="${bodyY}"
+        width="${candleWidth}"
+        height="${bodyHeight}"
+        fill="${color}"
+        rx="1"
+      />
     `;
   });
 
@@ -517,12 +638,24 @@ function drawChart() {
   const currentY = y(last.close);
 
   html += `
-    <line x1="0" y1="${currentY}" x2="${width}" y2="${currentY}"
-      stroke="#3978ff" stroke-width="1" stroke-dasharray="5 4"/>
+    <line
+      x1="0"
+      y1="${currentY}"
+      x2="${width}"
+      y2="${currentY}"
+      stroke="#3978ff"
+      stroke-width="1"
+      stroke-dasharray="5 4"
+    />
 
-    <text x="590" y="${Math.max(12, currentY - 5)}"
-      text-anchor="end" fill="#3978ff" font-size="11">
-      ${formatChartPrice(last.close)}
+    <text
+      x="590"
+      y="${Math.max(12, currentY - 5)}"
+      text-anchor="end"
+      fill="#3978ff"
+      font-size="11"
+    >
+      ${formatPrice(last.close)}
     </text>
   `;
 
@@ -535,7 +668,11 @@ function moveCandles() {
 
   const last = chartCandles[chartCandles.length - 1];
 
-  const volatility = Math.max(Math.abs(last.close) * 0.00008, 0.00001);
+  const volatility = Math.max(
+    Math.abs(last.close) * 0.00008,
+    0.00001
+  );
+
   const movement = (Math.random() - 0.48) * volatility;
   const nextPrice = last.close + movement;
 
@@ -544,7 +681,6 @@ function moveCandles() {
   last.low = Math.min(last.low, nextPrice);
 
   chartPrice = nextPrice;
-  state.price = nextPrice;
   state.prices[chartMarket] = nextPrice;
 
   drawChart();
@@ -553,26 +689,36 @@ function moveCandles() {
 
 function updatePrice() {
   if ($("currentPrice")) {
-    $("currentPrice").textContent = formatChartPrice(chartPrice);
+    $("currentPrice").textContent = formatPrice(chartPrice);
   }
 
   if ($("selectedMarket")) {
     $("selectedMarket").textContent = chartMarket;
   }
+
+  if ($("summaryPrice")) {
+    $("summaryPrice").textContent = formatPrice(chartPrice);
+  }
+
+  if ($("marketChange")) {
+    $("marketChange").textContent = "Simulated price";
+  }
 }
 
+// ============================================
 // STAKE CONTROLS
+// ============================================
 
 function updateStakeDisplay() {
-  const stakeInput = $("stakeInput");
-  if (!stakeInput) return;
+  const input = $("stakeInput");
+  if (!input) return;
 
-  let stake = Number(stakeInput.value);
-
-  if (!Number.isFinite(stake)) stake = 10;
+  const stake = Number(input.value);
 
   if ($("summaryStake")) {
-    $("summaryStake").textContent = money(stake);
+    $("summaryStake").textContent = money(
+      Number.isFinite(stake) ? stake : 0
+    );
   }
 
   document.querySelectorAll("[data-amount]").forEach(button => {
@@ -584,12 +730,12 @@ function updateStakeDisplay() {
 }
 
 function changeStake(amount) {
-  const stakeInput = $("stakeInput");
-  if (!stakeInput) return;
+  const input = $("stakeInput");
+  if (!input) return;
 
-  const current = Number(stakeInput.value) || 10;
+  const current = Number(input.value) || 10;
 
-  stakeInput.value = Math.min(
+  input.value = Math.min(
     50000,
     Math.max(10, current + amount)
   );
@@ -597,29 +743,31 @@ function changeStake(amount) {
   updateStakeDisplay();
 }
 
-// TRADING
-
-function saveTrades() {
-  localStorage.setItem("qp_demo_trades", JSON.stringify(state.trades));
-}
+// ============================================
+// DEMO TRADING
+// ============================================
 
 function saveBalance() {
-  localStorage.setItem("qp_demo_balance", String(state.demoBalance));
+  localStorage.setItem(
+    "qp_demo_balance",
+    String(state.demoBalance)
+  );
+
   renderBalance();
 }
 
 function placeTrade(direction) {
   if (state.mode !== "demo") {
     if ($("tradeMessage")) {
-      $("tradeMessage").textContent = "Real trading is not connected.";
+      $("tradeMessage").textContent =
+        "Real trading is not connected.";
     }
     return;
   }
 
   if (state.busy) return;
 
-  const stakeInput = $("stakeInput");
-  const stake = Number(stakeInput?.value);
+  const stake = Number($("stakeInput")?.value);
 
   if (!Number.isFinite(stake) || stake < 10 || stake > 50000) {
     if ($("tradeMessage")) {
@@ -631,16 +779,18 @@ function placeTrade(direction) {
 
   if (stake > state.demoBalance) {
     if ($("tradeMessage")) {
-      $("tradeMessage").textContent = "Insufficient demo balance.";
+      $("tradeMessage").textContent =
+        "Insufficient demo balance.";
     }
     return;
   }
 
-  const market = $("marketSelect")?.value || "EUR/USD";
+  const market = chartMarket;
   const entryPrice = state.prices[market] || chartPrice;
 
   state.busy = true;
   state.demoBalance -= stake;
+
   saveBalance();
 
   let remaining = 10;
@@ -649,6 +799,8 @@ function placeTrade(direction) {
     $("tradeMessage").textContent =
       `${direction} trade placed. ${remaining} seconds remaining...`;
   }
+
+  renderBalance();
 
   const countdown = setInterval(() => {
     remaining--;
@@ -669,12 +821,10 @@ function placeTrade(direction) {
     time: new Date().toISOString()
   };
 
-  renderBalance();
-
   setTimeout(() => {
     clearInterval(countdown);
 
-    const exitPrice = state.prices[market] || chartPrice;
+    const exitPrice = state.prices[market] || entryPrice;
 
     const won = direction === "BUY"
       ? exitPrice > entryPrice
@@ -683,6 +833,7 @@ function placeTrade(direction) {
     if (won) {
       trade.result = "WON";
       trade.profit = stake * 0.8;
+
       state.demoBalance += stake + trade.profit;
     } else {
       trade.result = "LOST";
@@ -697,7 +848,9 @@ function placeTrade(direction) {
     saveTrades();
 
     state.busy = false;
+
     saveBalance();
+    renderBalance();
 
     if ($("tradeMessage")) {
       $("tradeMessage").textContent = won
@@ -711,25 +864,37 @@ function placeTrade(direction) {
   }, 10000);
 }
 
-// MODE
+// ============================================
+// DEMO / REAL MODE
+// ============================================
 
 function setMode(mode) {
   state.mode = mode === "real" ? "real" : "demo";
 
-  $("demoModeBtn")?.classList.toggle("selected", state.mode === "demo");
-  $("realModeBtn")?.classList.toggle("selected", state.mode === "real");
+  $("demoModeBtn")?.classList.toggle(
+    "selected",
+    state.mode === "demo"
+  );
+
+  $("realModeBtn")?.classList.toggle(
+    "selected",
+    state.mode === "real"
+  );
 
   renderBalance();
 }
 
+// ============================================
 // CHAT
+// ============================================
 
 function renderChat() {
   const container = $("chatMessages");
   if (!container) return;
 
   if (!state.chatMessages.length) {
-    container.innerHTML = '<p class="empty-state">No messages yet.</p>';
+    container.innerHTML =
+      '<p class="empty-state">No messages yet.</p>';
     return;
   }
 
@@ -752,81 +917,4 @@ function sendChatMessage() {
 
   state.chatMessages.push({
     text: message,
-    time: new Date().toISOString()
-  });
-
-  localStorage.setItem(
-    "qp_chat_messages",
-    JSON.stringify(state.chatMessages)
-  );
-
-  input.value = "";
-  renderChat();
-}
-
-// EVENT LISTENERS
-
-$("loginBtn")?.addEventListener("click", () => showAuth("login"));
-$("registerBtn")?.addEventListener("click", () => showAuth("register"));
-
-$("loginTab")?.addEventListener("click", () => setAuthMode("login"));
-$("registerTab")?.addEventListener("click", () => setAuthMode("register"));
-
-$("switchAuth")?.addEventListener("click", () => {
-  setAuthMode(authMode === "login" ? "register" : "login");
-});
-
-$("authClose")?.addEventListener("click", hideAuth);
-
-$("logoutBtn")?.addEventListener("click", logout);
-$("drawerLogout")?.addEventListener("click", logout);
-
-$("accountBtn")?.addEventListener("click", openDrawer);
-$("drawerClose")?.addEventListener("click", closeDrawer);
-$("drawerBackdrop")?.addEventListener("click", closeDrawer);
-
-// DRAWER NAVIGATION
-
-document.querySelectorAll(".drawer-links button[data-target]").forEach(button => {
-  button.addEventListener("click", () => {
-    navigate(button.dataset.target);
-  });
-});
-
-// BOTTOM NAVIGATION
-
-document.querySelectorAll(".nav-item").forEach(button => {
-  button.addEventListener("click", () => {
-    navigate(button.dataset.target);
-  });
-});
-
-// ACCOUNT MODES
-
-$("demoModeBtn")?.addEventListener("click", () => setMode("demo"));
-$("realModeBtn")?.addEventListener("click", () => setMode("real"));
-
-// TRADING BUTTONS
-
-$("buyBtn")?.addEventListener("click", () => placeTrade("BUY"));
-$("sellBtn")?.addEventListener("click", () => placeTrade("SELL"));
-
-// MARKET SELECTION
-
-$("marketSelect")?.addEventListener("change", () => {
-  initializeChart();
-});
-
-// STAKE INPUT
-
-$("stakeInput")?.addEventListener("input", updateStakeDisplay);
-
-// STAKE INCREASE / DECREASE
-
-$("stakeMinus")?.addEventListener("click", () => changeStake(-10));
-$("stakePlus")?.addEventListener("click", () => changeStake(10));
-
-// MINIMUM STAKE
-
-$("stakeMin")?.addEventListener("click", () => {
-  if ($("stakeInput")) 
+    time: new Date().toISO
