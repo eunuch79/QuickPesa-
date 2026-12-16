@@ -6,22 +6,13 @@ module.exports = async (req, res) => {
     });
   }
 
-  const token = process.env.ITICK_TOKEN;
-
-  if (!token) {
-    return res.status(500).json({
-      error: "Market data token is not configured"
-    });
-  }
-
   try {
     const response = await fetch(
-      "https://api.itick.org/forex/quote?region=GB&code=XAUUSD",
+      "https://api.gold-api.com/price/XAU",
       {
         method: "GET",
         headers: {
-          accept: "application/json",
-          token: token
+          accept: "application/json"
         },
         signal: AbortSignal.timeout(10000)
       }
@@ -29,33 +20,32 @@ module.exports = async (req, res) => {
 
     const result = await response.json();
 
-   if (!response.ok || result.code !== 0 || !result.data) {
-  return res.status(502).json({
-    error: "iTick request failed",
-    httpStatus: response.status,
-    itickCode: result.code,
-    itickMessage: result.msg,
-    response: result
-  });
-    } 
+    if (!response.ok) {
+      return res.status(502).json({
+        error: "Gold price provider failed",
+        status: response.status
+      });
+    }
 
-    const price = Number(result.data.ld);
+    const price = Number(result.price);
 
     if (!Number.isFinite(price) || price <= 0) {
       return res.status(502).json({
-        error: "Invalid market price"
+        error: "Invalid Gold price response",
+        response: result
       });
     }
 
     return res.status(200).json({
       market: "Gold",
       price: price,
-      timestamp: result.data.t
+      currency: result.currency || "USD",
+      updatedAt: result.updatedAt || null
     });
 
   } catch (error) {
     return res.status(502).json({
-      error: "Market data request failed"
+      error: "Unable to fetch Gold price"
     });
   }
 };
