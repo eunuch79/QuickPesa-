@@ -973,4 +973,4 @@ async function fetchGoldPrice() {
 }
 
 fetchGoldPrice();
-setInterval(fetchGoldPrice, 30000);
+setInterval(fetchGoldPrice, 1000);
