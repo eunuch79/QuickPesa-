@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
 
   try {
     const response = await fetch(
-      "https://api-free.itick.org/forex/quote?region=GB&code=XAUUSD",
+      "https://api.itick.org/forex/quote?region=GB&code=XAUUSD",
       {
         method: "GET",
         headers: {
