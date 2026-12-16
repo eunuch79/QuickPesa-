@@ -579,29 +579,12 @@ function drawChart() {
   svg.innerHTML = html;
 }
 
+
 function moveCandles() {
-  if (!chartCandles.length) return;
-
-  const last = chartCandles[chartCandles.length - 1];
-
-  const volatility = Math.max(
-    Math.abs(last.close) * 0.00008,
-    0.00001
-  );
-
-  const movement = (Math.random() - 0.48) * volatility;
-  const nextPrice = last.close + movement;
-
-  last.close = nextPrice;
-  last.high = Math.max(last.high, nextPrice);
-  last.low = Math.min(last.low, nextPrice);
-
-  chartPrice = nextPrice;
-  state.prices[chartMarket] = nextPrice;
-
-  drawChart();
-  updatePrice();
+  // Random candle movement disabled.
+  // Gold prices now come from /api/price.
 }
+
 
 function updatePrice() {
   if ($("currentPrice")) {
