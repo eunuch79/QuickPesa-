@@ -1,4 +1,3 @@
-
 // ============================================
 // QUICKPESA - COMPLETE SCRIPT.JS
 // Supabase authentication
@@ -16,6 +15,10 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = id => document.getElementById(id);
 
+// ============================================
+// STORAGE
+// ============================================
+
 function loadJSON(key, fallback) {
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -25,7 +28,8 @@ function loadJSON(key, fallback) {
   }
 }
 
-const savedBalance = Number(localStorage.getItem("qp_demo_balance"));
+const storedBalance = localStorage.getItem("qp_demo_balance");
+const savedBalance = storedBalance === null ? 10000 : Number(storedBalance);
 
 const state = {
   mode: "demo",
@@ -49,6 +53,9 @@ const state = {
   chatMessages: loadJSON("qp_chat_messages", []),
   busy: false
 };
+
+if (!Array.isArray(state.trades)) state.trades = [];
+if (!Array.isArray(state.chatMessages)) state.chatMessages = [];
 
 let authMode = "login";
 let chartCandles = [];
@@ -181,17 +188,9 @@ function syncAccountUI() {
     state.user?.email?.split("@")[0] ||
     "Guest";
 
-  if ($("headerUsername")) {
-    $("headerUsername").textContent = name;
-  }
-
-  if ($("drawerName")) {
-    $("drawerName").textContent = name;
-  }
-
-  if ($("profileName")) {
-    $("profileName").textContent = name;
-  }
+  if ($("headerUsername")) $("headerUsername").textContent = name;
+  if ($("drawerName")) $("drawerName").textContent = name;
+  if ($("profileName")) $("profileName").textContent = name;
 
   if ($("profileEmail")) {
     $("profileEmail").textContent = state.user?.email || "Not signed in";
@@ -244,13 +243,8 @@ function renderBalance() {
     $("tradeModeLabel").classList.toggle("real-pill", !demo);
   }
 
-  if ($("buyBtn")) {
-    $("buyBtn").disabled = !demo || state.busy;
-  }
-
-  if ($("sellBtn")) {
-    $("sellBtn").disabled = !demo || state.busy;
-  }
+  if ($("buyBtn")) $("buyBtn").disabled = !demo || state.busy;
+  if ($("sellBtn")) $("sellBtn").disabled = !demo || state.busy;
 
   if ($("tradeMessage") && !state.busy) {
     $("tradeMessage").textContent = demo
@@ -290,7 +284,7 @@ async function checkSession() {
   syncAccountUI();
 }
 
-$("authForm")?.addEventListener("submit", async event => {
+async function handleAuthSubmit(event) {
   event.preventDefault();
 
   const email = $("email")?.value.trim().toLowerCase();
@@ -326,11 +320,7 @@ $("authForm")?.addEventListener("submit", async event => {
         email,
         password,
         options: {
-          data: {
-            username,
-            phone,
-            referral
-          }
+          data: { username, phone, referral }
         }
       });
 
@@ -365,7 +355,7 @@ $("authForm")?.addEventListener("submit", async event => {
       ? "Create Account"
       : "Login";
   }
-});
+}
 
 db.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") {
@@ -409,26 +399,15 @@ function navigate(page) {
   state.page = page;
 
   document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.target === page
-    );
+    button.classList.toggle("active", button.dataset.target === page);
   });
 
   closeDrawer();
 
-  if (page === "history") {
-    renderHistory("fullHistoryList");
-  }
+  if (page === "history") renderHistory("fullHistoryList");
+  if (page === "chat") renderChat();
 
-  if (page === "chat") {
-    renderChat();
-  }
-
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function openDrawer() {
@@ -446,10 +425,7 @@ function closeDrawer() {
 // ============================================
 
 function saveTrades() {
-  localStorage.setItem(
-    "qp_demo_trades",
-    JSON.stringify(state.trades)
-  );
+  localStorage.setItem("qp_demo_trades", JSON.stringify(state.trades));
 }
 
 function renderHistory(containerId = "historyList") {
@@ -472,18 +448,11 @@ function renderHistory(containerId = "historyList") {
     return `
       <div class="history-row">
         <div>
-          <strong>
-            ${escapeHTML(trade.direction)} · ${escapeHTML(trade.market)}
-          </strong>
-          <small>
-            ${new Date(trade.time).toLocaleString()}
-            · ${money(trade.stake)}
-          </small>
+          <strong>${escapeHTML(trade.direction)} · ${escapeHTML(trade.market)}</strong>
+          <small>${new Date(trade.time).toLocaleString()} · ${money(trade.stake)}</small>
         </div>
-
         <strong class="${won ? "result-win" : "result-loss"}">
-          ${won ? "+" : "−"}
-          ${money(won ? trade.profit : trade.stake)}
+          ${won ? "+" : "−"}${money(won ? trade.profit : trade.stake)}
         </strong>
       </div>
     `;
@@ -495,28 +464,20 @@ function renderHistory(containerId = "historyList") {
 // ============================================
 
 function createCandle(open) {
-  const volatility = Math.max(
-    Math.abs(open) * 0.0002,
-    0.00001
-  );
-
+  const volatility = Math.max(Math.abs(open) * 0.0002, 0.00001);
   const change = (Math.random() - 0.48) * volatility;
   const close = open + change;
-
-  const wickUp = Math.random() * volatility * 0.2;
-  const wickDown = Math.random() * volatility * 0.2;
 
   return {
     open,
     close,
-    high: Math.max(open, close) + wickUp,
-    low: Math.min(open, close) - wickDown
+    high: Math.max(open, close) + Math.random() * volatility * 0.2,
+    low: Math.min(open, close) - Math.random() * volatility * 0.2
   };
 }
 
 function initializeChart() {
   chartMarket = $("marketSelect")?.value || "EUR/USD";
-
   chartPrice = state.prices[chartMarket] || 1.08500;
 
   chartCandles = [];
@@ -536,10 +497,7 @@ function initializeChart() {
   drawChart();
   updatePrice();
 
-  if (candleTimer) {
-    clearInterval(candleTimer);
-  }
-
+  if (candleTimer) clearInterval(candleTimer);
   candleTimer = setInterval(moveCandles, 1000);
 }
 
@@ -549,11 +507,11 @@ function drawChart() {
 
   const width = 600;
   const height = 360;
-  const top = 15;
-  const bottom = 325;
+  const top = 18;
+  const bottom = 330;
 
-  const candleWidth = 11;
-  const gap = 7;
+  const candleWidth = 13;
+  const gap = 5;
   const step = candleWidth + gap;
 
   const values = chartCandles.flatMap(candle => [
@@ -563,14 +521,12 @@ function drawChart() {
 
   const highest = Math.max(...values);
   const lowest = Math.min(...values);
-
   const range = Math.max(
     highest - lowest,
     Math.abs(highest) * 0.0001
   );
 
-  const padding = range * 0.18;
-
+  const padding = range * 0.12;
   const maxPrice = highest + padding;
   const minPrice = lowest - padding;
 
@@ -584,21 +540,13 @@ function drawChart() {
     const lineY = top + i * ((bottom - top) / 4);
 
     html += `
-      <line
-        x1="0"
-        y1="${lineY}"
-        x2="${width}"
-        y2="${lineY}"
-        stroke="#283449"
-        stroke-width="1"
-        stroke-dasharray="3 5"
-      />
+      <line x1="0" y1="${lineY}" x2="${width}" y2="${lineY}"
+        stroke="#283449" stroke-width="1" stroke-dasharray="3 5"/>
     `;
   }
 
   chartCandles.forEach((candle, index) => {
     const x = 8 + index * step;
-
     const bullish = candle.close >= candle.open;
     const color = bullish ? "#08b981" : "#ef4444";
 
@@ -608,29 +556,15 @@ function drawChart() {
     const lowY = y(candle.low);
 
     const bodyY = Math.min(openY, closeY);
-    const bodyHeight = Math.max(
-      Math.abs(closeY - openY),
-      3
-    );
+    const bodyHeight = Math.max(Math.abs(closeY - openY), 4);
 
     html += `
-      <line
-        x1="${x + candleWidth / 2}"
-        y1="${highY}"
-        x2="${x + candleWidth / 2}"
-        y2="${lowY}"
-        stroke="${color}"
-        stroke-width="1.5"
-      />
+      <line x1="${x + candleWidth / 2}" y1="${highY}"
+        x2="${x + candleWidth / 2}" y2="${lowY}"
+        stroke="${color}" stroke-width="2"/>
 
-      <rect
-        x="${x}"
-        y="${bodyY}"
-        width="${candleWidth}"
-        height="${bodyHeight}"
-        fill="${color}"
-        rx="1"
-      />
+      <rect x="${x}" y="${bodyY}" width="${candleWidth}"
+        height="${bodyHeight}" fill="${color}" rx="1"/>
     `;
   });
 
@@ -638,23 +572,10 @@ function drawChart() {
   const currentY = y(last.close);
 
   html += `
-    <line
-      x1="0"
-      y1="${currentY}"
-      x2="${width}"
-      y2="${currentY}"
-      stroke="#3978ff"
-      stroke-width="1"
-      stroke-dasharray="5 4"
-    />
-
-    <text
-      x="590"
-      y="${Math.max(12, currentY - 5)}"
-      text-anchor="end"
-      fill="#3978ff"
-      font-size="11"
-    >
+    <line x1="0" y1="${currentY}" x2="${width}" y2="${currentY}"
+      stroke="#3978ff" stroke-width="1" stroke-dasharray="5 4"/>
+    <text x="590" y="${Math.max(13, currentY - 6)}"
+      text-anchor="end" fill="#3978ff" font-size="11">
       ${formatPrice(last.close)}
     </text>
   `;
@@ -833,7 +754,6 @@ function placeTrade(direction) {
     if (won) {
       trade.result = "WON";
       trade.profit = stake * 0.8;
-
       state.demoBalance += stake + trade.profit;
     } else {
       trade.result = "LOST";
@@ -917,4 +837,20 @@ function sendChatMessage() {
 
   state.chatMessages.push({
     text: message,
-    time: new Date().toISO
+    time: new Date().toISOString()
+  });
+
+  localStorage.setItem(
+    "qp_chat_messages",
+    JSON.stringify(state.chatMessages)
+  );
+
+  input.value = "";
+  renderChat();
+}
+
+// ============================================
+// EVENT LISTENERS
+// ============================================
+
+function
