@@ -477,8 +477,8 @@ function createCandle(open) {
 }
 
 function initializeChart() {
-  chartMarket = $("marketSelect")?.value || "EUR/USD";
-  chartPrice = state.prices[chartMarket] || 1.08500;
+  chartMarket = "XAUUSD";
+  chartPrice = state.prices[chartMarket] || 0;
 
   chartCandles = [];
 
@@ -614,7 +614,7 @@ function updatePrice() {
   }
 
   if ($("selectedMarket")) {
-    $("selectedMarket").textContent = chartMarket;
+    $("selectedMarket").textContent = "Gold";
   }
 
   if ($("summaryPrice")) {
@@ -622,10 +622,9 @@ function updatePrice() {
   }
 
   if ($("marketChange")) {
-    $("marketChange").textContent = "Simulated price";
+    $("marketChange").textContent = "Live market";
   }
 }
-
 // ============================================
 // STAKE CONTROLS
 // ============================================
