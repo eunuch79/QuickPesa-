@@ -69,9 +69,41 @@
             <span>Candlestick Chart</span>
             <span>10 SEC</span>
           </div>
-          <svg id="priceChart" viewBox="0 0 600 360"
-               preserveAspectRatio="none"
-               role="img" aria-label="Simulated candlestick chart"></svg>
+          <div id="tradingViewChart" class="tradingview-chart">
+
+  <div class="tradingview-widget-container"
+       style="height:100%;width:100%">
+
+    <div class="tradingview-widget-container__widget"
+         style="height:100%;width:100%"></div>
+
+    <script
+      type="text/javascript"
+      src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"
+      async>
+    {
+      "autosize": true,
+      "symbol": "OANDA:XAUUSD",
+      "interval": "1",
+      "timezone": "Africa/Nairobi",
+      "theme": "dark",
+      "style": "1",
+      "locale": "en",
+      "allow_symbol_change": false,
+      "hide_top_toolbar": true,
+      "hide_legend": true,
+      "hide_side_toolbar": true,
+      "hide_volume": true,
+      "calendar": false,
+      "support_host": "https://www.tradingview.com",
+      "backgroundColor": "#090d19",
+      "gridColor": "rgba(42, 55, 75, 0.25)"
+    }
+    </script>
+
+  </div>
+          </div>
+          
           <div class="chart-footer">
             <span>QUICKPESA</span>
             <span>10s Practice Market</span>
