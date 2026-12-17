@@ -44,13 +44,7 @@ module.exports = async (req, res) => {
 
     const { accountType, market, direction, stake } = req.body || {};
 
-    if (!["demo", "real"].includes(accountType)) {
-      return res.status(400).json({
-        error: "Invalid account type"
-      });
-    }
-
-    if (accountType === "real") {
+    if (accountType !== "demo") {
       return res.status(403).json({
         error: "Real-money trading is not enabled"
       });
@@ -62,11 +56,7 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (
-      typeof market !== "string" ||
-      !market.trim() ||
-      market.length > 40
-    ) {
+    if (market !== "XAUUSD") {
       return res.status(400).json({
         error: "Invalid market"
       });
@@ -74,10 +64,34 @@ module.exports = async (req, res) => {
 
     const amount = Number(stake);
 
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+    if (
+      !Number.isFinite(amount) ||
+      amount < 10 ||
+      amount > 50000
+    ) {
       return res.status(400).json({
         error: "Invalid stake"
       });
+    }
+
+    // Fetch the Gold entry price on the server.
+    const priceResponse = await fetch(
+      "https://api.gold-api.com/price/XAU",
+      {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(10000)
+      }
+    );
+
+    if (!priceResponse.ok) {
+      throw new Error("Gold price provider unavailable");
+    }
+
+    const priceData = await priceResponse.json();
+    const entryPrice = Number(priceData.price);
+
+    if (!Number.isFinite(entryPrice) || entryPrice <= 0) {
+      throw new Error("Invalid Gold price");
     }
 
     const supabaseAdmin = createClient(
@@ -91,13 +105,16 @@ module.exports = async (req, res) => {
       {
         p_user_id: userData.user.id,
         p_account_type: accountType,
-        p_market: market.trim(),
+        p_market: market,
         p_direction: direction,
-        p_stake: amount
+        p_stake: amount,
+        p_entry_price: entryPrice
       }
     );
 
     if (error) {
+      console.error("Trade database error:", error);
+
       return res.status(400).json({
         error: error.message
       });
@@ -106,6 +123,8 @@ module.exports = async (req, res) => {
     return res.status(201).json({
       success: true,
       tradeId,
+      market: "Gold",
+      entryPrice,
       duration: 10,
       payout: 80,
       message: "Demo trade created"
@@ -115,7 +134,7 @@ module.exports = async (req, res) => {
     console.error("QuickPesa trade error:", error);
 
     return res.status(500).json({
-      error: "Internal server error"
+      error: "Unable to create trade"
     });
   }
 };
