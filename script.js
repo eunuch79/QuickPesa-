@@ -858,6 +858,76 @@ function setMode(mode) {
 }
 
 // ============================================
+// MPESA DEPOSIT
+// ============================================
+
+async function handleDepositSubmit(event) {
+  event.preventDefault();
+
+  const phone = $("depositPhone")?.value.trim();
+  const amount = Number($("depositAmount")?.value);
+  const button = $("depositSubmit");
+  const message = $("depositMessage");
+
+  if (!/^254[17]\d{8}$/.test(phone)) {
+    message.textContent = "Enter phone number in 2547XXXXXXXX format.";
+    return;
+  }
+
+  if (!Number.isInteger(amount) || amount < 10 || amount > 150000) {
+    message.textContent = "Enter an amount between KSh 10 and KSh 150,000.";
+    return;
+  }
+
+  if (!state.user) {
+    message.textContent = "Please log in before depositing.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "PLEASE WAIT...";
+  message.textContent = "Connecting to M-Pesa...";
+
+  try {
+    const { data, error } = await db.auth.getSession();
+    const token = data.session?.access_token;
+
+    if (error || !token) {
+      throw new Error("Your session has expired. Please log in again.");
+    }
+
+    const response = await fetch("/api/mpesa-stk", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({ phone, amount })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Could not start M-Pesa payment.");
+    }
+
+    message.style.color = "#08b981";
+    message.textContent =
+      "STK Push sent. Check your phone and enter your M-Pesa PIN. Your wallet will update after payment confirmation.";
+
+    $("depositForm").reset();
+
+  } catch (error) {
+    message.style.color = "#ef727c";
+    message.textContent = error.message || "Deposit failed. Please try again.";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "DEPOSIT WITH MPESA";
+  }
+}
+
+// ============================================
 // CHAT
 // ============================================
 
@@ -921,7 +991,7 @@ $("switchAuth")?.addEventListener("click", () => {
 });
 
 $("authForm")?.addEventListener("submit", handleAuthSubmit);
-
+$("depositForm")?.addEventListener("submit", handleDepositSubmit);
 $("authOverlay")?.addEventListener("click", event => {
   if (event.target === $("authOverlay")) hideAuth();
 });
