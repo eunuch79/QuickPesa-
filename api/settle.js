@@ -69,9 +69,15 @@ module.exports = async (req, res) => {
       .single();
 
     if (tradeError || !trade) {
-      return res.status(404).json({
-        error: "Trade not found"
-      });
+  console.error("Trade lookup failed:", tradeError);
+
+  return res.status(404).json({
+    error: "Trade lookup failed",
+    details: tradeError?.message || "No matching trade",
+    code: tradeError?.code || null,
+    tradeId,
+    authenticatedUser: userData.user.id
+  });
     }
 
     if (trade.account_type !== "demo") {
