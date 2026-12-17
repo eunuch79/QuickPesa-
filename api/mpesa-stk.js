@@ -153,6 +153,19 @@ module.exports = async (req, res) => {
     );
 
     const stkData = await stkResponse.json();
+    if (stkData.ResponseCode === "0" && stkData.CheckoutRequestID) {
+  const { error: saveError } = await admin
+    .from("real_transactions")
+    .update({
+      checkout_request_id: stkData.CheckoutRequestID
+    })
+    .eq("reference", reference);
+
+  if (saveError) {
+    console.error("Checkout ID save failed:", saveError);
+    throw saveError;
+  }
+    }
 
     if (!stkResponse.ok || stkData.ResponseCode !== "0") {
       await admin
