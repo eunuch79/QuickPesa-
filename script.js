@@ -321,6 +321,7 @@ async function checkSession() {
 
   state.user = data.session?.user || null;
   syncAccountUI();
+ await loadRealWallet(); 
 }
 
 async function handleAuthSubmit(event) {
