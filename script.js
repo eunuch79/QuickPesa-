@@ -295,6 +295,7 @@ async function afterLogin(user, showWelcome = false) {
   state.user = user;
 
   syncAccountUI();
+ await loadRealWallet(); 
   hideAuth();
 
   if (showWelcome && $("welcomeModal")) {
