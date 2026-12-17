@@ -643,7 +643,8 @@ function saveBalance() {
   renderBalance();
 }
 
-function placeTrade(direction) {
+
+async function placeTrade(direction) {
   if (state.mode !== "demo") {
     if ($("tradeMessage")) {
       $("tradeMessage").textContent =
@@ -657,98 +658,139 @@ function placeTrade(direction) {
   const stake = Number($("stakeInput")?.value);
 
   if (!Number.isFinite(stake) || stake < 10 || stake > 50000) {
-    if ($("tradeMessage")) {
-      $("tradeMessage").textContent =
-        "Enter a stake between KSh 10 and KSh 50,000.";
-    }
+    $("tradeMessage").textContent =
+      "Enter a stake between KSh 10 and KSh 50,000.";
     return;
   }
 
   if (stake > state.demoBalance) {
-    if ($("tradeMessage")) {
-      $("tradeMessage").textContent =
-        "Insufficient demo balance.";
-    }
+    $("tradeMessage").textContent =
+      "Insufficient demo balance.";
     return;
   }
 
-  const market = chartMarket;
-  const entryPrice = state.prices[market] || chartPrice;
+  const { data: sessionData, error: sessionError } =
+    await db.auth.getSession();
 
-  state.busy = true;
-  state.demoBalance -= stake;
+  const token = sessionData.session?.access_token;
 
-  saveBalance();
-
-  let remaining = 10;
-
-  if ($("tradeMessage")) {
+  if (sessionError || !token) {
     $("tradeMessage").textContent =
-      `${direction} trade placed. ${remaining} seconds remaining...`;
+      "Please log in before trading.";
+    return;
   }
 
+  state.busy = true;
   renderBalance();
 
-  const countdown = setInterval(() => {
-    remaining--;
+  const market = "XAUUSD";
+  const tradeDirection = direction.toLowerCase();
 
-    if (remaining > 0 && $("tradeMessage")) {
-      $("tradeMessage").textContent =
-        `${direction} trade placed. ${remaining} seconds remaining...`;
+  try {
+    const createResponse = await fetch("/api/trade", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        accountType: "demo",
+        market,
+        direction: tradeDirection,
+        stake
+      })
+    });
+
+    const created = await createResponse.json();
+
+    if (!createResponse.ok || !created.tradeId) {
+      throw new Error(created.error || "Could not place trade.");
     }
-  }, 1000);
 
-  const trade = {
-    direction,
-    market,
-    stake,
-    entryPrice,
-    result: "PENDING",
-    profit: 0,
-    time: new Date().toISOString()
-  };
+    state.demoBalance -= stake;
+    saveBalance();
 
-  setTimeout(() => {
+    const trade = {
+      direction: direction.toUpperCase(),
+      market: "Gold",
+      stake,
+      entryPrice: Number(created.entryPrice),
+      result: "PENDING",
+      profit: 0,
+      time: new Date().toISOString()
+    };
+
+    let remaining = 10;
+
+    $("tradeMessage").textContent =
+      `${direction} trade placed. ${remaining} seconds remaining...`;
+
+    const countdown = setInterval(() => {
+      remaining--;
+
+      if (remaining > 0 && $("tradeMessage")) {
+        $("tradeMessage").textContent =
+          `${direction} trade placed. ${remaining} seconds remaining...`;
+      }
+    }, 1000);
+
+    await new Promise(resolve => setTimeout(resolve, 10000));
+
     clearInterval(countdown);
 
-    const exitPrice = state.prices[market] || entryPrice;
+    const settleResponse = await fetch("/api/settle", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        tradeId: created.tradeId
+      })
+    });
 
-    const won = direction === "BUY"
-      ? exitPrice > entryPrice
-      : exitPrice < entryPrice;
+    const settled = await settleResponse.json();
 
-    if (won) {
-      trade.result = "WON";
-      trade.profit = stake * 0.8;
-      state.demoBalance += stake + trade.profit;
-    } else {
-      trade.result = "LOST";
-      trade.profit = 0;
+    if (!settleResponse.ok || !settled.success) {
+      throw new Error(settled.error || "Trade settlement failed.");
     }
 
-    trade.exitPrice = exitPrice;
+    const won = settled.result === "won";
+
+    trade.result = won ? "WON" : "LOST";
+    trade.entryPrice = Number(settled.entryPrice);
+    trade.exitPrice = Number(settled.exitPrice);
+    trade.profit = Number(settled.profit || 0);
+
+    if (won) {
+      state.demoBalance += Number(settled.return || 0);
+    }
 
     state.trades.unshift(trade);
     state.trades = state.trades.slice(0, 100);
 
     saveTrades();
-
-    state.busy = false;
-
     saveBalance();
-    renderBalance();
 
-    if ($("tradeMessage")) {
-      $("tradeMessage").textContent = won
-        ? `Trade WON! Profit: ${money(trade.profit)}`
-        : `Trade LOST. Stake: ${money(stake)}`;
-    }
+    $("tradeMessage").textContent = won
+      ? `Trade WON! Profit: ${money(trade.profit)}`
+      : `Trade LOST. Stake: ${money(stake)}`;
 
     renderHistory();
     renderHistory("fullHistoryList");
 
-  }, 10000);
+  } catch (error) {
+    console.error("QuickPesa trade error:", error);
+
+    $("tradeMessage").textContent =
+      error.message || "Trade failed. Please try again.";
+
+  } finally {
+    state.busy = false;
+    renderBalance();
+  }
 }
+
 
 // ============================================
 // DEMO / REAL MODE
