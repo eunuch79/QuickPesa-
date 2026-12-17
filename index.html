@@ -262,11 +262,41 @@
         <h1>Deposit</h1>
         <button class="back-button" onclick="navigate('trade')">← Back</button>
       </div>
-      <div class="info-panel">
-        <h3>Deposit funds</h3>
-        <p>M-Pesa payment integration will be connected after the website design is complete.</p>
-      </div>
-    </section>
+      
+<div class="info-panel">
+  <h3>Deposit funds</h3>
+
+  <form id="depositForm">
+    <div class="form-field">
+      <label for="depositPhone">MPESA PHONE NUMBER</label>
+      <input
+        id="depositPhone"
+        type="tel"
+        placeholder="2547XXXXXXXX"
+        required
+      >
+    </div>
+
+    <div class="form-field">
+      <label for="depositAmount">AMOUNT (KES)</label>
+      <input
+        id="depositAmount"
+        type="number"
+        min="10"
+        max="150000"
+        step="1"
+        placeholder="Enter amount"
+        required
+      >
+    </div>
+
+    <button type="submit" class="create-account-btn" id="depositSubmit">
+      DEPOSIT WITH MPESA
+    </button>
+
+    <p id="depositMessage" class="auth-message" aria-live="polite"></p>
+  </form>
+</div>
 
     <section class="page" id="withdrawPage">
       <div class="page-title-row">
