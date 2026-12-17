@@ -179,16 +179,7 @@ module.exports = async (req, res) => {
       });
     }
 
-    const { error: updateError } = await admin
-      .from("real_transactions")
-      .update({
-        reference: reference
-      })
-      .eq("reference", reference);
-
-    if (updateError) {
-      throw updateError;
-    }
+    
 
     return res.status(200).json({
       success: true,
