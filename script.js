@@ -35,6 +35,8 @@ const state = {
   mode: "demo",
   page: "trade",
   user: null,
+  realBalance: 0,
+  walletLoading: false,
 
   demoBalance: Number.isFinite(savedBalance) && savedBalance >= 0
     ? savedBalance
