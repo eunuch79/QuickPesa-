@@ -214,6 +214,7 @@ function syncAccountUI() {
   renderBalance();
 }
 
+
 function renderBalance() {
   const demo = state.mode === "demo";
 
@@ -226,13 +227,17 @@ function renderBalance() {
   if ($("balance")) {
     $("balance").textContent = demo
       ? money(state.demoBalance)
-      : "Not connected";
+      : state.walletLoading
+        ? "Loading..."
+        : money(state.realBalance);
   }
 
   if ($("drawerBalance")) {
     $("drawerBalance").textContent = demo
       ? money(state.demoBalance)
-      : "Real wallet not connected";
+      : state.walletLoading
+        ? "Loading..."
+        : money(state.realBalance);
   }
 
   if ($("tradeModeLabel")) {
@@ -246,7 +251,43 @@ function renderBalance() {
   if ($("tradeMessage") && !state.busy) {
     $("tradeMessage").textContent = demo
       ? "Choose BUY or SELL to place a 10-second demo trade."
-      : "Real-money trading is not connected. Switch to DEMO to practise.";
+      : "REAL wallet connected. Real trading is not yet enabled.";
+  }
+}
+
+async function loadRealWallet() {
+  if (!state.user) {
+    state.realBalance = 0;
+    renderBalance();
+    return;
+  }
+
+  state.walletLoading = true;
+  renderBalance();
+
+  try {
+    const { data, error } = await db
+      .from("real_wallets")
+      .select("balance")
+      .eq("user_id", state.user.id)
+      .single();
+
+    if (error) throw error;
+
+    state.realBalance = Number(data.balance) || 0;
+
+  } catch (error) {
+    console.error("REAL wallet error:", error);
+    state.realBalance = 0;
+
+    if ($("tradeMessage")) {
+      $("tradeMessage").textContent =
+        "Could not load REAL wallet.";
+    }
+
+  } finally {
+    state.walletLoading = false;
+    renderBalance();
   }
 }
 
