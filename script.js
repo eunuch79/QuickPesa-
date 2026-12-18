@@ -444,7 +444,10 @@ function navigate(page) {
 
   closeDrawer();
 
-  if (page === "history") renderHistory("fullHistoryList");
+  closeDrawer();
+
+if (page === "history") renderHistory("fullHistoryList");
+if (page === "chat") renderChat();
   if (page === "chat") renderChat();
 
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -497,6 +500,83 @@ function renderHistory(containerId = "historyList") {
       </div>
     `;
   }).join("");
+}
+
+async function renderRealHistory(containerId = "fullHistoryList") {
+  const element = $(containerId);
+  if (!element) return;
+
+  if (!state.user) {
+    element.innerHTML =
+      '<p class="empty-state">Please log in to view REAL transactions.</p>';
+    return;
+  }
+
+  element.innerHTML =
+    '<p class="empty-state">Loading REAL transactions...</p>';
+
+  try {
+    const { data, error } = await db.auth.getSession();
+    const token = data.session?.access_token;
+
+    if (error || !token) {
+      throw new Error("Please log in again.");
+    }
+
+    const response = await fetch("/api/history", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${token}`
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Could not load transactions.");
+    }
+
+    const transactions = result.transactions || [];
+
+    if (!transactions.length) {
+      element.innerHTML =
+        '<p class="empty-state">No REAL transactions yet.</p>';
+      return;
+    }
+
+    element.innerHTML = transactions.map(transaction => {
+      const status = String(transaction.status || "pending").toUpperCase();
+      const completed = status === "COMPLETED";
+      const amount = money(transaction.amount);
+
+      const type = String(transaction.transaction_type || "transaction")
+        .replace(/_/g, " ")
+        .toUpperCase();
+
+      return `
+        <div class="history-row">
+          <div>
+            <strong>${escapeHTML(type)}</strong>
+            <small>
+              ${new Date(transaction.created_at).toLocaleString()}
+              · ${escapeHTML(status)}
+              ${transaction.mpesa_receipt
+                ? " · " + escapeHTML(transaction.mpesa_receipt)
+                : ""}
+            </small>
+          </div>
+          <strong class="${completed ? "result-win" : "result-loss"}">
+            ${completed ? "+" : ""}${amount}
+          </strong>
+        </div>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("REAL history error:", error);
+    element.innerHTML =
+      `<p class="empty-state">${escapeHTML(error.message)}</p>`;
+  }
 }
 
 // ============================================
@@ -841,6 +921,7 @@ async function placeTrade(direction) {
 // DEMO / REAL MODE
 // ============================================
 
+
 function setMode(mode) {
   state.mode = mode === "real" ? "real" : "demo";
 
@@ -855,7 +936,16 @@ function setMode(mode) {
   );
 
   renderBalance();
+
+  if (state.page === "history") {
+    if (state.mode === "real") {
+      renderRealHistory("fullHistoryList");
+    } else {
+      renderHistory("fullHistoryList");
+    }
+  }
 }
+
 
 // ============================================
 // MPESA DEPOSIT
