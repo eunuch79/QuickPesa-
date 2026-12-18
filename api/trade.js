@@ -3,7 +3,9 @@ const { createClient } = require("@supabase/supabase-js");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
 
   try {
@@ -17,6 +19,7 @@ module.exports = async (req, res) => {
       });
     }
 
+    // Authenticate customer
     const authHeader = req.headers.authorization || "";
 
     if (!authHeader.startsWith("Bearer ")) {
@@ -42,11 +45,17 @@ module.exports = async (req, res) => {
       });
     }
 
-    const { accountType, market, direction, stake } = req.body || {};
+    const {
+      accountType,
+      market,
+      direction,
+      stake
+    } = req.body || {};
 
-    if (accountType !== "demo") {
-      return res.status(403).json({
-        error: "Real-money trading is not enabled"
+    // Accept DEMO and REAL only
+    if (!["demo", "real"].includes(accountType)) {
+      return res.status(400).json({
+        error: "Invalid account type"
       });
     }
 
@@ -74,11 +83,13 @@ module.exports = async (req, res) => {
       });
     }
 
-    // Fetch the Gold entry price on the server.
+    // Get Gold entry price on the server
     const priceResponse = await fetch(
       "https://api.gold-api.com/price/XAU",
       {
-        headers: { accept: "application/json" },
+        headers: {
+          accept: "application/json"
+        },
         signal: AbortSignal.timeout(10000)
       }
     );
@@ -90,27 +101,58 @@ module.exports = async (req, res) => {
     const priceData = await priceResponse.json();
     const entryPrice = Number(priceData.price);
 
-    if (!Number.isFinite(entryPrice) || entryPrice <= 0) {
+    if (
+      !Number.isFinite(entryPrice) ||
+      entryPrice <= 0
+    ) {
       throw new Error("Invalid Gold price");
     }
 
+    // Admin client: database operations
     const supabaseAdmin = createClient(
       supabaseUrl,
       serviceKey,
       { auth: { persistSession: false } }
     );
 
-    const { data: tradeId, error } = await supabaseAdmin.rpc(
-      "place_quickpesa_trade",
-      {
-        p_user_id: userData.user.id,
-        p_account_type: accountType,
-        p_market: market,
-        p_direction: direction,
-        p_stake: amount,
-        p_entry_price: entryPrice
-      }
-    );
+    let tradeId;
+    let error;
+
+    if (accountType === "demo") {
+
+      // Existing DEMO function remains unchanged
+      const result = await supabaseAdmin.rpc(
+        "place_quickpesa_trade",
+        {
+          p_user_id: userData.user.id,
+          p_account_type: "demo",
+          p_market: market,
+          p_direction: direction,
+          p_stake: amount,
+          p_entry_price: entryPrice
+        }
+      );
+
+      tradeId = result.data;
+      error = result.error;
+
+    } else {
+
+      // New REAL function
+      const result = await supabaseAdmin.rpc(
+        "place_quickpesa_real_trade",
+        {
+          p_user_id: userData.user.id,
+          p_market: market,
+          p_direction: direction,
+          p_stake: amount,
+          p_entry_price: entryPrice
+        }
+      );
+
+      tradeId = result.data;
+      error = result.error;
+    }
 
     if (error) {
       console.error("Trade database error:", error);
@@ -123,11 +165,16 @@ module.exports = async (req, res) => {
     return res.status(201).json({
       success: true,
       tradeId,
+      accountType,
       market: "Gold",
+      direction,
+      stake: amount,
       entryPrice,
       duration: 10,
       payout: 80,
-      message: "Demo trade created"
+      message: accountType === "real"
+        ? "REAL trade created"
+        : "Demo trade created"
     });
 
   } catch (error) {
