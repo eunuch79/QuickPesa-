@@ -819,102 +819,7 @@ function saveBalance() {
 
 
 async function placeTrade(direction) {
-  if (state.mode !== "demo") {
-    if ($("tradeMessage")) {
-      $("tradeMessage").textContent =
-        "Real trading is not connected.";
-    }
-    return;
-  }
 
-  if (state.busy) return;
-
-  const stake = Number($("stakeInput")?.value);
-
-  if (!Number.isFinite(stake) || stake < 10 || stake > 50000) {
-    $("tradeMessage").textContent =
-      "Enter a stake between KSh 10 and KSh 50,000.";
-    return;
-  }
-
-  if (stake > state.demoBalance) {
-    $("tradeMessage").textContent =
-      "Insufficient demo balance.";
-    return;
-  }
-
-  const { data: sessionData, error: sessionError } =
-    await db.auth.getSession();
-
-  const token = sessionData.session?.access_token;
-
-  if (sessionError || !token) {
-    $("tradeMessage").textContent =
-      "Please log in before trading.";
-    return;
-  }
-
-  state.busy = true;
-  renderBalance();
-
-  const market = "XAUUSD";
-  const tradeDirection = direction.toLowerCase();
-
-  try {
-    const createResponse = await fetch("/api/trade", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        accountType: "demo",
-        market,
-        direction: tradeDirection,
-        stake
-      })
-    });
-
-    const created = await createResponse.json();
-
-    if (!createResponse.ok || !created.tradeId) {
-      throw new Error(created.error || "Could not place trade.");
-    }
-
-    state.demoBalance -= stake;
-    saveBalance();
-
-    const trade = {
-      direction: direction.toUpperCase(),
-      market: "Gold",
-      stake,
-      entryPrice: Number(created.entryPrice),
-      result: "PENDING",
-      profit: 0,
-      time: new Date().toISOString()
-    };
-
-    let remaining = 10;
-
-    $("tradeMessage").textContent =
-      `${direction} trade placed. ${remaining} seconds remaining...`;
-
-    const countdown = setInterval(() => {
-      remaining--;
-
-      if (remaining > 0 && $("tradeMessage")) {
-        $("tradeMessage").textContent =
-          `${direction} trade placed. ${remaining} seconds remaining...`;
-      }
-    }, 1000);
-
-    await new Promise(resolve => setTimeout(resolve, 10000));
-
-    clearInterval(countdown);
-
-    const settleResponse = await fetch("/api/settle", {
-      method: "POST",
-      headers: {
 
 async function placeTrade(direction) {
   if (state.busy) return;
@@ -1267,7 +1172,15 @@ document.querySelectorAll("[data-amount]").forEach(button => {
 });
 
 $("stakeMax")?.addEventListener("click", () => {
-  const maximum = Math.min(50000, Math.floor(state.demoBalance / 10) * 10);
+  const balance = state.mode === "demo"
+    ? state.demoBalance
+    : state.realBalance;
+
+  const maximum = Math.min(
+    50000,
+    Math.floor(balance / 10) * 10
+  );
+
   $("stakeInput").value = Math.max(10, maximum);
   updateStakeDisplay();
 });
