@@ -69,20 +69,14 @@ module.exports = async (req, res) => {
       .single();
 
     if (tradeError || !trade) {
-  console.error("Trade lookup failed:", tradeError);
-
-  return res.status(404).json({
-    error: "Trade lookup failed",
-    details: tradeError?.message || "No matching trade",
-    code: tradeError?.code || null,
-    tradeId,
-    authenticatedUser: userData.user.id
-  });
+      return res.status(404).json({
+        error: "Trade not found"
+      });
     }
 
-    if (trade.account_type !== "demo") {
-      return res.status(403).json({
-        error: "Only demo trades can be settled"
+    if (!["demo", "real"].includes(trade.account_type)) {
+      return res.status(400).json({
+        error: "Invalid trade account"
       });
     }
 
@@ -93,7 +87,13 @@ module.exports = async (req, res) => {
     }
 
     const response = await fetch(
-      "https://api.gold-api.com/price/XAU"
+      "https://api.gold-api.com/price/XAU",
+      {
+        headers: {
+          accept: "application/json"
+        },
+        signal: AbortSignal.timeout(10000)
+      }
     );
 
     if (!response.ok) {
@@ -107,15 +107,33 @@ module.exports = async (req, res) => {
       throw new Error("Invalid Gold exit price");
     }
 
-    const { data, error } = await admin.rpc(
-      "settle_quickpesa_trade",
-      {
+    let functionName;
+    let argumentsData;
+
+    if (trade.account_type === "demo") {
+      functionName = "settle_quickpesa_trade";
+
+      argumentsData = {
         p_trade_id: tradeId,
         p_exit_price: exitPrice
-      }
+      };
+    } else {
+      functionName = "settle_quickpesa_real_trade";
+
+      argumentsData = {
+        p_trade_id: tradeId,
+        p_exit_price: exitPrice
+      };
+    }
+
+    const { data, error } = await admin.rpc(
+      functionName,
+      argumentsData
     );
 
     if (error) {
+      console.error("Settlement database error:", error);
+
       return res.status(400).json({
         error: error.message
       });
