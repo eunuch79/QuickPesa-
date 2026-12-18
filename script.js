@@ -215,6 +215,7 @@ function syncAccountUI() {
 }
 
 
+
 function renderBalance() {
   const demo = state.mode === "demo";
 
@@ -245,15 +246,16 @@ function renderBalance() {
     $("tradeModeLabel").classList.toggle("real-pill", !demo);
   }
 
-  if ($("buyBtn")) $("buyBtn").disabled = !demo || state.busy;
-  if ($("sellBtn")) $("sellBtn").disabled = !demo || state.busy;
+  if ($("buyBtn")) $("buyBtn").disabled = state.busy;
+  if ($("sellBtn")) $("sellBtn").disabled = state.busy;
 
   if ($("tradeMessage") && !state.busy) {
     $("tradeMessage").textContent = demo
       ? "Choose BUY or SELL to place a 10-second demo trade."
-      : "REAL wallet connected. Real trading is not yet enabled.";
+      : "REAL trading enabled. Choose BUY or SELL.";
   }
 }
+
 
 async function loadRealWallet() {
   if (!state.user) {
