@@ -866,6 +866,105 @@ async function placeTrade(direction) {
     const settleResponse = await fetch("/api/settle", {
       method: "POST",
       headers: {
+
+async function placeTrade(direction) {
+  if (state.busy) return;
+
+  const accountType = state.mode;
+  const stake = Number($("stakeInput")?.value);
+
+  if (!Number.isFinite(stake) || stake < 10 || stake > 50000) {
+    $("tradeMessage").textContent =
+      "Enter a stake between KSh 10 and KSh 50,000.";
+    return;
+  }
+
+  if (accountType === "demo" && stake > state.demoBalance) {
+    $("tradeMessage").textContent = "Insufficient demo balance.";
+    return;
+  }
+
+  if (accountType === "real" && stake > state.realBalance) {
+    $("tradeMessage").textContent = "Insufficient REAL balance.";
+    return;
+  }
+
+  const { data: sessionData, error: sessionError } =
+    await db.auth.getSession();
+
+  const token = sessionData.session?.access_token;
+
+  if (sessionError || !token) {
+    $("tradeMessage").textContent =
+      "Please log in before trading.";
+    return;
+  }
+
+  state.busy = true;
+  renderBalance();
+
+  const market = "XAUUSD";
+  const tradeDirection = direction.toLowerCase();
+
+  try {
+    const createResponse = await fetch("/api/trade", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        accountType,
+        market,
+        direction: tradeDirection,
+        stake
+      })
+    });
+
+    const created = await createResponse.json();
+
+    if (!createResponse.ok || !created.tradeId) {
+      throw new Error(created.error || "Could not place trade.");
+    }
+
+    if (accountType === "demo") {
+      state.demoBalance -= stake;
+      saveBalance();
+    } else {
+      await loadRealWallet();
+    }
+
+    const trade = {
+      direction: direction.toUpperCase(),
+      market: "Gold",
+      stake,
+      entryPrice: Number(created.entryPrice),
+      result: "PENDING",
+      profit: 0,
+      time: new Date().toISOString()
+    };
+
+    let remaining = 10;
+
+    $("tradeMessage").textContent =
+      `${direction} trade placed. ${remaining} seconds remaining...`;
+
+    const countdown = setInterval(() => {
+      remaining--;
+
+      if (remaining > 0 && $("tradeMessage")) {
+        $("tradeMessage").textContent =
+          `${direction} trade placed. ${remaining} seconds remaining...`;
+      }
+    }, 1000);
+
+    await new Promise(resolve => setTimeout(resolve, 10000));
+
+    clearInterval(countdown);
+
+    const settleResponse = await fetch("/api/settle", {
+      method: "POST",
+      headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`
       },
@@ -887,22 +986,30 @@ async function placeTrade(direction) {
     trade.exitPrice = Number(settled.exitPrice);
     trade.profit = Number(settled.profit || 0);
 
-    if (won) {
-      state.demoBalance += Number(settled.return || 0);
+    if (accountType === "demo") {
+      if (won) {
+        state.demoBalance += Number(settled.return || 0);
+      }
+
+      state.trades.unshift(trade);
+      state.trades = state.trades.slice(0, 100);
+
+      saveTrades();
+      saveBalance();
+
+      renderHistory();
+      renderHistory("fullHistoryList");
+    } else {
+      await loadRealWallet();
+
+      if (typeof renderRealHistory === "function") {
+        await renderRealHistory();
+      }
     }
-
-    state.trades.unshift(trade);
-    state.trades = state.trades.slice(0, 100);
-
-    saveTrades();
-    saveBalance();
 
     $("tradeMessage").textContent = won
       ? `Trade WON! Profit: ${money(trade.profit)}`
       : `Trade LOST. Stake: ${money(stake)}`;
-
-    renderHistory();
-    renderHistory("fullHistoryList");
 
   } catch (error) {
     console.error("QuickPesa trade error:", error);
@@ -915,6 +1022,7 @@ async function placeTrade(direction) {
     renderBalance();
   }
 }
+
 
 
 // ============================================
