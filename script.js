@@ -818,7 +818,7 @@ function saveBalance() {
 }
 
 
-async function placeTrade(direction) {
+
 
 
 async function placeTrade(direction) {
