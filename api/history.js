@@ -52,17 +52,30 @@ module.exports = async (req, res) => {
       { auth: { persistSession: false } }
     );
 
-    const { data, error } = await admin
-      .from("real_transactions")
-      .select("id, transaction_type, amount, status, reference, mpesa_receipt, created_at")
-      .eq("user_id", userData.user.id)
-      .order("created_at", { ascending: false });
+    const userId = userData.user.id;
 
-    if (error) throw error;
+    const [transactionResult, tradeResult] = await Promise.all([
+      admin
+        .from("real_transactions")
+        .select("id, transaction_type, amount, status, reference, mpesa_receipt, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+
+      admin
+        .from("trades")
+        .select("id, market, direction, stake, result, profit, entry_price, exit_price, created_at, settled_at, duration_seconds")
+        .eq("user_id", userId)
+        .eq("account_type", "real")
+        .order("created_at", { ascending: false })
+    ]);
+
+    if (transactionResult.error) throw transactionResult.error;
+    if (tradeResult.error) throw tradeResult.error;
 
     return res.status(200).json({
       success: true,
-      transactions: data || []
+      transactions: transactionResult.data || [],
+      trades: tradeResult.data || []
     });
 
   } catch (error) {
