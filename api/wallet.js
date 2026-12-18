@@ -43,22 +43,27 @@ module.exports = async (req, res) => {
     const admin = createClient(url, secretKey);
 
     const { data: wallets, error } = await admin
-      .from("wallets")
-      .select("account_type, balance")
-      .eq("user_id", userData.user.id);
+  .from("wallets")
+  .select("account_type, balance")
+  .eq("user_id", userData.user.id);
 
-    if (error) {
-      throw error;
-    }
+if (error) throw error;
 
-    const demo = wallets.find(w => w.account_type === "demo");
-    const real = wallets.find(w => w.account_type === "real");
+const { data: realWallet, error: realError } = await admin
+  .from("real_wallets")
+  .select("balance")
+  .eq("user_id", userData.user.id)
+  .maybeSingle();
 
-    return res.status(200).json({
-      success: true,
-      demoBalance: Number(demo?.balance || 0),
-      realBalance: Number(real?.balance || 0)
-    });
+if (realError) throw realError;
+
+const demo = wallets.find(w => w.account_type === "demo");
+
+   return res.status(200).json({
+  success: true,
+  demoBalance: Number(demo?.balance || 0),
+  realBalance: Number(realWallet?.balance || 0)
+}); 
 
   } catch (error) {
     console.error("Wallet API error:", error);
