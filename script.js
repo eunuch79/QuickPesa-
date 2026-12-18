@@ -504,6 +504,7 @@ function renderHistory(containerId = "historyList") {
   }).join("");
 }
 
+
 async function renderRealHistory(containerId = "fullHistoryList") {
   const element = $(containerId);
   if (!element) return;
@@ -515,7 +516,7 @@ async function renderRealHistory(containerId = "fullHistoryList") {
   }
 
   element.innerHTML =
-    '<p class="empty-state">Loading REAL transactions...</p>';
+    '<p class="empty-state">Loading REAL history...</p>';
 
   try {
     const { data, error } = await db.auth.getSession();
@@ -535,40 +536,85 @@ async function renderRealHistory(containerId = "fullHistoryList") {
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-      throw new Error(result.error || "Could not load transactions.");
+      throw new Error(result.error || "Could not load history.");
     }
 
     const transactions = result.transactions || [];
+    const trades = result.trades || [];
 
-    if (!transactions.length) {
+    const history = [
+      ...transactions.map(item => ({
+        kind: "transaction",
+        date: item.created_at,
+        data: item
+      })),
+      ...trades.map(item => ({
+        kind: "trade",
+        date: item.created_at,
+        data: item
+      }))
+    ].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    if (!history.length) {
       element.innerHTML =
-        '<p class="empty-state">No REAL transactions yet.</p>';
+        '<p class="empty-state">No REAL transactions or trades yet.</p>';
       return;
     }
 
-    element.innerHTML = transactions.map(transaction => {
-      const status = String(transaction.status || "pending").toUpperCase();
-      const completed = status === "COMPLETED";
-      const amount = money(transaction.amount);
+    element.innerHTML = history.map(item => {
+      if (item.kind === "transaction") {
+        const transaction = item.data;
+        const status = String(transaction.status || "pending").toUpperCase();
+        const completed = status === "COMPLETED";
+        const amount = money(transaction.amount);
 
-      const type = String(transaction.transaction_type || "transaction")
-        .replace(/_/g, " ")
-        .toUpperCase();
+        const type = String(transaction.transaction_type || "transaction")
+          .replace(/_/g, " ")
+          .toUpperCase();
+
+        return `
+          <div class="history-row">
+            <div>
+              <strong>M-PESA · ${escapeHTML(type)}</strong>
+              <small>
+                ${new Date(transaction.created_at).toLocaleString()}
+                · ${escapeHTML(status)}
+                ${transaction.mpesa_receipt
+                  ? " · " + escapeHTML(transaction.mpesa_receipt)
+                  : ""}
+              </small>
+            </div>
+            <strong class="${completed ? "result-win" : "result-loss"}">
+              ${completed ? "+" : ""}${amount}
+            </strong>
+          </div>
+        `;
+      }
+
+      const trade = item.data;
+      const resultStatus = String(trade.result || "pending").toUpperCase();
+      const won = resultStatus === "WON";
+      const pending = resultStatus === "PENDING";
+
+      const amount = won
+        ? Number(trade.profit || 0)
+        : Number(trade.stake || 0);
 
       return `
         <div class="history-row">
           <div>
-            <strong>${escapeHTML(type)}</strong>
+            <strong>
+              ${escapeHTML(String(trade.direction || "").toUpperCase())}
+              · ${escapeHTML(trade.market || "")}
+            </strong>
             <small>
-              ${new Date(transaction.created_at).toLocaleString()}
-              · ${escapeHTML(status)}
-              ${transaction.mpesa_receipt
-                ? " · " + escapeHTML(transaction.mpesa_receipt)
-                : ""}
+              ${new Date(trade.created_at).toLocaleString()}
+              · ${escapeHTML(resultStatus)}
+              · Stake: ${money(trade.stake)}
             </small>
           </div>
-          <strong class="${completed ? "result-win" : "result-loss"}">
-            ${completed ? "+" : ""}${amount}
+          <strong class="${won ? "result-win" : "result-loss"}">
+            ${pending ? "PENDING" : (won ? "+" : "−") + money(amount)}
           </strong>
         </div>
       `;
@@ -580,6 +626,7 @@ async function renderRealHistory(containerId = "fullHistoryList") {
       `<p class="empty-state">${escapeHTML(error.message)}</p>`;
   }
 }
+
 
 // ============================================
 // CANDLESTICK CHART
