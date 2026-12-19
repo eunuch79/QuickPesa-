@@ -69,7 +69,7 @@ const demo = wallets.find(w => w.account_type === "demo");
     console.error("Wallet API error:", error);
 
     return res.status(500).json({
-      error: "Unable to retrieve wallets"
-    });
+  error: error.message
+});
   }
 };
