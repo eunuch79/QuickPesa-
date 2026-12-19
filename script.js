@@ -257,6 +257,7 @@ function renderBalance() {
 }
 
 
+
 async function loadRealWallet() {
   if (!state.user) {
     state.realBalance = 0;
@@ -268,15 +269,26 @@ async function loadRealWallet() {
   renderBalance();
 
   try {
-    const { data, error } = await db
-      .from("real_wallets")
-      .select("balance")
-      .eq("user_id", state.user.id)
-      .single();
+    const { data: { session } } = await db.auth.getSession();
 
-    if (error) throw error;
+    if (!session?.access_token) {
+      throw new Error("Authentication required");
+    }
 
-    state.realBalance = Number(data.balance) || 0;
+    const response = await fetch("/api/wallet", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${session.access_token}`
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Unable to load wallet");
+    }
+
+    state.realBalance = Number(data.realBalance) || 0;
 
   } catch (error) {
     console.error("REAL wallet error:", error);
@@ -292,6 +304,7 @@ async function loadRealWallet() {
     renderBalance();
   }
 }
+
 
 async function afterLogin(user, showWelcome = false) {
   state.user = user;
