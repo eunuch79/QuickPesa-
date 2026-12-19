@@ -283,7 +283,7 @@ async function loadRealWallet() {
     });
 
     const data = await response.json();
-    console.log("WALLET API RESPONSE:", data);
+    alert("WALLET RESPONSE: " + JSON.stringify(data));
     
    if (!response.ok || !data.success) {
       throw new Error(data.error || "Unable to load wallet");
