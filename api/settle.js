@@ -139,7 +139,12 @@ module.exports = async (req, res) => {
       });
     }
 
-    return res.status(200).json(data);
+    return res.status(200).json({
+  success: true,
+  settlement: data,
+  tradeId,
+  accountType: trade.account_type
+});
 
   } catch (error) {
     console.error("QuickPesa settlement error:", error);
