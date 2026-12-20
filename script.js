@@ -757,10 +757,65 @@ function drawChart() {
 }
 
 
-function moveCandles() {
-  // Random candle movement disabled.
-  // Gold prices now come from /api/price.
+
+async function moveCandles() {
+  try {
+    const response = await fetch("/api/price");
+
+    if (!response.ok) {
+      throw new Error("Bitcoin price request failed");
+    }
+
+    const data = await response.json();
+    const newPrice = Number(data.price);
+
+    if (!Number.isFinite(newPrice) || newPrice <= 0) {
+      throw new Error("Invalid Bitcoin price");
+    }
+
+    chartPrice = newPrice;
+    state.prices.BTCUSD = newPrice;
+
+    const now = Date.now();
+
+    if (chartCandles.length === 0) {
+      chartCandles.push({
+        open: newPrice,
+        high: newPrice,
+        low: newPrice,
+        close: newPrice,
+        time: now
+      });
+    } else {
+      const candle = chartCandles[chartCandles.length - 1];
+
+      candle.close = newPrice;
+      candle.high = Math.max(candle.high, newPrice);
+      candle.low = Math.min(candle.low, newPrice);
+
+      if (now - candle.time >= 10000) {
+        chartCandles.push({
+          open: newPrice,
+          high: newPrice,
+          low: newPrice,
+          close: newPrice,
+          time: now
+        });
+      }
+    }
+
+    if (chartCandles.length > 50) {
+      chartCandles.shift();
+    }
+
+    drawChart();
+    updatePrice();
+
+  } catch (error) {
+    console.error("Bitcoin chart error:", error);
+  }
 }
+
 
 
 
