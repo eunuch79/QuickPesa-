@@ -1335,30 +1335,3 @@ function initializeApp() {
 
 initializeApp();
 
-async function fetchGoldPrice() {
-  try {
-    const response = await fetch("/api/price");
-
-    if (!response.ok) {
-      throw new Error("Gold price request failed");
-    }
-
-    const result = await response.json();
-    const price = Number(result.price);
-
-    if (!Number.isFinite(price) || price <= 0) {
-      throw new Error("Invalid Gold price");
-    }
-
-    chartPrice = price;
-state.prices["XAUUSD"] = price;
-
-    updatePrice();
-
-  } catch (error) {
-    console.error("Gold price error:", error);
-  }
-}
-
-fetchGoldPrice();
-setInterval(fetchGoldPrice, 1000);
