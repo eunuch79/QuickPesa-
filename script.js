@@ -942,17 +942,22 @@ async function placeTrade(direction) {
     });
 
     const settled = await settleResponse.json();
+    const settlement = settled.settlement;
 
     if (!settleResponse.ok || !settled.success) {
       throw new Error(settled.error || "Trade settlement failed.");
     }
 
-    const won = settled.result === "won";
+  if (!settlement) {
+  throw new Error("Settlement data is missing.");
+}
 
-    trade.result = won ? "WON" : "LOST";
-    trade.entryPrice = Number(settled.entryPrice);
-    trade.exitPrice = Number(settled.exitPrice);
-    trade.profit = Number(settled.profit || 0);
+const won = settlement.result === "won";
+
+trade.result = won ? "WON" : "LOST";
+trade.entryPrice = Number(settlement.entryPrice);
+trade.exitPrice = Number(settlement.exitPrice);
+trade.profit = Number(settlement.profit || 0);
 
     if (accountType === "demo") {
       if (won) {
