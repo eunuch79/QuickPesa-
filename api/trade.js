@@ -3,9 +3,7 @@ const { createClient } = require("@supabase/supabase-js");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed"
-    });
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
@@ -19,7 +17,6 @@ module.exports = async (req, res) => {
       });
     }
 
-    // Authenticate customer
     const authHeader = req.headers.authorization || "";
 
     if (!authHeader.startsWith("Bearer ")) {
@@ -45,70 +42,45 @@ module.exports = async (req, res) => {
       });
     }
 
-    const {
-      accountType,
-      market,
-      direction,
-      stake
-    } = req.body || {};
+    const { accountType, market, direction, stake } = req.body || {};
 
-    // Accept DEMO and REAL only
     if (!["demo", "real"].includes(accountType)) {
-      return res.status(400).json({
-        error: "Invalid account type"
-      });
+      return res.status(400).json({ error: "Invalid account type" });
     }
 
     if (!["buy", "sell"].includes(direction)) {
-      return res.status(400).json({
-        error: "Invalid trade direction"
-      });
+      return res.status(400).json({ error: "Invalid trade direction" });
     }
 
-    if (market !== "XAUUSD") {
-      return res.status(400).json({
-        error: "Invalid market"
-      });
+    if (market !== "BTCUSD") {
+      return res.status(400).json({ error: "Invalid market" });
     }
 
     const amount = Number(stake);
 
-    if (
-      !Number.isFinite(amount) ||
-      amount < 10 ||
-      amount > 50000
-    ) {
-      return res.status(400).json({
-        error: "Invalid stake"
-      });
+    if (!Number.isFinite(amount) || amount < 10 || amount > 50000) {
+      return res.status(400).json({ error: "Invalid stake" });
     }
 
-    // Get Gold entry price on the server
     const priceResponse = await fetch(
-      "https://api.gold-api.com/price/XAU",
+      "https://api.coinbase.com/v2/prices/BTC-USD/spot",
       {
-        headers: {
-          accept: "application/json"
-        },
+        headers: { accept: "application/json" },
         signal: AbortSignal.timeout(10000)
       }
     );
 
     if (!priceResponse.ok) {
-      throw new Error("Gold price provider unavailable");
+      throw new Error("Bitcoin price provider unavailable");
     }
 
     const priceData = await priceResponse.json();
-    const entryPrice = Number(priceData.price);
+    const entryPrice = Number(priceData.data?.amount);
 
-    if (
-      !Number.isFinite(entryPrice) ||
-      entryPrice <= 0
-    ) {
-      throw new Error("Invalid Gold price");
+    if (!Number.isFinite(entryPrice) || entryPrice <= 0) {
+      throw new Error("Invalid Bitcoin price");
     }
 
-    // Admin client: database operations
     const supabaseAdmin = createClient(
       supabaseUrl,
       serviceKey,
@@ -119,8 +91,6 @@ module.exports = async (req, res) => {
     let error;
 
     if (accountType === "demo") {
-
-      // Existing DEMO function remains unchanged
       const result = await supabaseAdmin.rpc(
         "place_quickpesa_trade",
         {
@@ -135,10 +105,7 @@ module.exports = async (req, res) => {
 
       tradeId = result.data;
       error = result.error;
-
     } else {
-
-      // New REAL function
       const result = await supabaseAdmin.rpc(
         "place_quickpesa_real_trade",
         {
@@ -156,25 +123,19 @@ module.exports = async (req, res) => {
 
     if (error) {
       console.error("Trade database error:", error);
-
-      return res.status(400).json({
-        error: error.message
-      });
+      return res.status(400).json({ error: error.message });
     }
 
     return res.status(201).json({
       success: true,
       tradeId,
       accountType,
-      market: "Gold",
+      market: "BTCUSD",
       direction,
       stake: amount,
       entryPrice,
       duration: 10,
-      payout: 80,
-      message: accountType === "real"
-        ? "REAL trade created"
-        : "Demo trade created"
+      message: "Trade created"
     });
 
   } catch (error) {
