@@ -8,11 +8,11 @@ module.exports = async (req, res) => {
 
   try {
     const response = await fetch(
-      "https://api.coinbase.com/v2/prices/BTC-USD/spot",
+      "https://api.exchange.coinbase.com/products/BTC-USD/ticker",
       {
-        method: "GET",
         headers: {
-          accept: "application/json"
+          accept: "application/json",
+          "User-Agent": "QuickPesa"
         },
         signal: AbortSignal.timeout(10000)
       }
@@ -26,7 +26,7 @@ module.exports = async (req, res) => {
     }
 
     const result = await response.json();
-    const price = Number(result.data?.amount);
+    const price = Number(result.price);
 
     if (!Number.isFinite(price) || price <= 0) {
       return res.status(502).json({
@@ -37,7 +37,7 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       market: "BTCUSD",
       price,
-      currency: result.data.currency || "USD",
+      currency: "USD",
       updatedAt: new Date().toISOString()
     });
 
