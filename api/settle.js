@@ -63,7 +63,7 @@ module.exports = async (req, res) => {
 
     const { data: trade, error: tradeError } = await admin
       .from("trades")
-      .select("id, user_id, account_type, result, created_at")
+      .select("id, user_id, account_type, market, result, created_at")
       .eq("id", tradeId)
       .eq("user_id", userData.user.id)
       .single();
@@ -80,6 +80,12 @@ module.exports = async (req, res) => {
       });
     }
 
+    if (trade.market !== "BTCUSD") {
+      return res.status(400).json({
+        error: "Invalid trade market"
+      });
+    }
+
     if (trade.result !== "pending") {
       return res.status(409).json({
         error: "Trade already settled"
@@ -87,8 +93,9 @@ module.exports = async (req, res) => {
     }
 
     const response = await fetch(
-      "https://api.gold-api.com/price/XAU",
+      "https://api.coinbase.com/v2/prices/BTC-USD/spot",
       {
+        method: "GET",
         headers: {
           accept: "application/json"
         },
@@ -97,38 +104,27 @@ module.exports = async (req, res) => {
     );
 
     if (!response.ok) {
-      throw new Error("Gold price provider failed");
+      throw new Error("Bitcoin price provider failed");
     }
 
     const priceData = await response.json();
-    const exitPrice = Number(priceData.price);
+    const exitPrice = Number(priceData.data?.amount);
 
     if (!Number.isFinite(exitPrice) || exitPrice <= 0) {
-      throw new Error("Invalid Gold exit price");
+      throw new Error("Invalid Bitcoin exit price");
     }
 
-    let functionName;
-    let argumentsData;
-
-    if (trade.account_type === "demo") {
-      functionName = "settle_quickpesa_trade";
-
-      argumentsData = {
-        p_trade_id: tradeId,
-        p_exit_price: exitPrice
-      };
-    } else {
-      functionName = "settle_quickpesa_real_trade";
-
-      argumentsData = {
-        p_trade_id: tradeId,
-        p_exit_price: exitPrice
-      };
-    }
+    const functionName =
+      trade.account_type === "demo"
+        ? "settle_quickpesa_trade"
+        : "settle_quickpesa_real_trade";
 
     const { data, error } = await admin.rpc(
       functionName,
-      argumentsData
+      {
+        p_trade_id: tradeId,
+        p_exit_price: exitPrice
+      }
     );
 
     if (error) {
@@ -140,11 +136,11 @@ module.exports = async (req, res) => {
     }
 
     return res.status(200).json({
-  success: true,
-  settlement: data,
-  tradeId,
-  accountType: trade.account_type
-});
+      success: true,
+      settlement: data,
+      tradeId,
+      accountType: trade.account_type
+    });
 
   } catch (error) {
     console.error("QuickPesa settlement error:", error);
