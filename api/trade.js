@@ -104,6 +104,7 @@ const payoutPercent = payoutData.payoutPercent;
     p_stake: amount,
     p_entry_price: entryPrice,
     p_payout_percent: payoutPercent
+    p_payout_percent: payoutPercent
   }
 );
 
