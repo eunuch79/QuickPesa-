@@ -1,5 +1,6 @@
 
 const { createClient } = require("@supabase/supabase-js");
+const calculateBitcoinPayout = require("./lib/bitcoinPayout");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -45,26 +46,34 @@ module.exports = async (req, res) => {
     const { accountType, market, direction, stake } = req.body || {};
 
     if (!["demo", "real"].includes(accountType)) {
-      return res.status(400).json({ error: "Invalid account type" });
+      return res.status(400).json({
+        error: "Invalid account type"
+      });
     }
 
     if (!["buy", "sell"].includes(direction)) {
-      return res.status(400).json({ error: "Invalid trade direction" });
+      return res.status(400).json({
+        error: "Invalid trade direction"
+      });
     }
 
     if (market !== "BTCUSD") {
-      return res.status(400).json({ error: "Invalid market" });
+      return res.status(400).json({
+        error: "Invalid market"
+      });
     }
 
     const amount = Number(stake);
 
     if (!Number.isFinite(amount) || amount < 10 || amount > 50000) {
-      return res.status(400).json({ error: "Invalid stake" });
+      return res.status(400).json({
+        error: "Invalid stake"
+      });
     }
-   const calculateBitcoinPayout = require("./lib/bitcoinPayout");
 
-const payoutData = await calculateBitcoinPayout();
-const payoutPercent = payoutData.payoutPercent; 
+    const payoutData = await calculateBitcoinPayout();
+    const payoutPercent = payoutData.payoutPercent;
+
     const priceResponse = await fetch(
       "https://api.coinbase.com/v2/prices/BTC-USD/spot",
       {
@@ -95,21 +104,21 @@ const payoutPercent = payoutData.payoutPercent;
 
     if (accountType === "demo") {
       const result = await supabaseAdmin.rpc(
-  "place_quickpesa_trade",
-  {
-    p_user_id: userData.user.id,
-    p_account_type: "demo",
-    p_market: market,
-    p_direction: direction,
-    p_stake: amount,
-    p_entry_price: entryPrice,
-    p_payout_percent: payoutPercent
-    p_payout_percent: payoutPercent
-  }
-);
+        "place_quickpesa_trade",
+        {
+          p_user_id: userData.user.id,
+          p_account_type: "demo",
+          p_market: market,
+          p_direction: direction,
+          p_stake: amount,
+          p_entry_price: entryPrice,
+          p_payout_percent: payoutPercent
+        }
+      );
 
       tradeId = result.data;
       error = result.error;
+
     } else {
       const result = await supabaseAdmin.rpc(
         "place_quickpesa_real_trade",
@@ -118,7 +127,8 @@ const payoutPercent = payoutData.payoutPercent;
           p_market: market,
           p_direction: direction,
           p_stake: amount,
-          p_entry_price: entryPrice
+          p_entry_price: entryPrice,
+          p_payout_percent: payoutPercent
         }
       );
 
@@ -128,7 +138,9 @@ const payoutPercent = payoutData.payoutPercent;
 
     if (error) {
       console.error("Trade database error:", error);
-      return res.status(400).json({ error: error.message });
+      return res.status(400).json({
+        error: error.message
+      });
     }
 
     return res.status(201).json({
