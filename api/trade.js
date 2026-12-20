@@ -61,7 +61,10 @@ module.exports = async (req, res) => {
     if (!Number.isFinite(amount) || amount < 10 || amount > 50000) {
       return res.status(400).json({ error: "Invalid stake" });
     }
+   const calculateBitcoinPayout = require("./lib/bitcoinPayout");
 
+const payoutData = await calculateBitcoinPayout();
+const payoutPercent = payoutData.payoutPercent; 
     const priceResponse = await fetch(
       "https://api.coinbase.com/v2/prices/BTC-USD/spot",
       {
