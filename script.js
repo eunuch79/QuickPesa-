@@ -673,6 +673,8 @@ function initializeChart() {
 
   candleTimer = setInterval(moveCandles, 1000);
 }
+
+
 function drawChart() {
   const svg = $("priceChart");
   if (!svg || !chartCandles.length) return;
@@ -682,17 +684,20 @@ function drawChart() {
   const top = 18;
   const bottom = 330;
 
-  const candleWidth = 13;
-  const gap = 5;
+  const visibleCandles = chartCandles.slice(-30);
+
+  const candleWidth = 12;
+  const gap = 7;
   const step = candleWidth + gap;
 
-  const values = chartCandles.flatMap(candle => [
+  const values = visibleCandles.flatMap(candle => [
     candle.high,
     candle.low
   ]);
 
   const highest = Math.max(...values);
   const lowest = Math.min(...values);
+
   const range = Math.max(
     highest - lowest,
     Math.abs(highest) * 0.0001
@@ -717,7 +722,7 @@ function drawChart() {
     `;
   }
 
-  chartCandles.forEach((candle, index) => {
+  visibleCandles.forEach((candle, index) => {
     const x = 8 + index * step;
     const bullish = candle.close >= candle.open;
     const color = bullish ? "#08b981" : "#ef4444";
@@ -740,7 +745,7 @@ function drawChart() {
     `;
   });
 
-  const last = chartCandles[chartCandles.length - 1];
+  const last = visibleCandles[visibleCandles.length - 1];
   const currentY = y(last.close);
 
   html += `
