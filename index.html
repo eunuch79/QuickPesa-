@@ -45,46 +45,45 @@
         <div class="market-status"><i></i> LIVE</div>
       </div>
 
-      <section class="market-section">
+      
+<section class="market-section">
 
-        <div class="price-information">
-          <div>
-            <span id="selectedMarket">EUR/USD</span>
-            <h2 id="currentPrice">1.08500</h2>
-          </div>
-          <span id="marketChange">Simulated price</span>
-        </div>
-
-      <select id="marketSelect" aria-label="Select market">
-  <option value="BTCUSD" selected>BTC/USD</option>
-      </select>  
-
-        <div class="chart-container">
-          <div class="chart-header">
-            <span>Candlestick Chart</span>
-            <span>10 SEC</span>
-          </div>
-          <div id="tradingViewChart" class="tradingview-chart">
-  <svg
-    id="priceChart"
-    width="100%"
-    height="360"
-    viewBox="0 0 600 360"
-    preserveAspectRatio="none"
-  ></svg>
-          </div>
-
-    
-
+  <div class="price-information">
+    <div>
+      <span id="selectedMarket">BTC/USD</span>
+      <h2 id="currentPrice">0.00</h2>
+    </div>
+    <span id="marketChange">Live market</span>
   </div>
-          </div>
-          
-          <div class="chart-footer">
-            <span>QUICKPESA</span>
-            <span>10s Practice Market</span>
-          </div>
-        </div>
-      </section>
+
+  <select id="marketSelect" aria-label="Select market">
+    <option value="BTCUSD" selected>BTC/USD</option>
+  </select>
+
+  <div class="chart-container">
+    <div class="chart-header">
+      <span>Candlestick Chart</span>
+      <span>10 SEC</span>
+    </div>
+
+    <div id="tradingViewChart" class="tradingview-chart">
+      <svg
+        id="priceChart"
+        width="100%"
+        height="360"
+        viewBox="0 0 600 360"
+        preserveAspectRatio="none"
+      ></svg>
+    </div>
+
+    <div class="chart-footer">
+      <span>QUICKPESA</span>
+      <span>10s Practice Market</span>
+    </div>
+  </div>
+
+</section>
+
 
       <section class="trade-section">
 
