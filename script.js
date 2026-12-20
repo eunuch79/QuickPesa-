@@ -43,7 +43,7 @@ const state = {
     : 10000,
 
   prices: {
-    "XAUUSD": 0
+    "BTCUSD": 0
   },
 
   trades: loadJSON("qp_demo_trades", []),
@@ -660,7 +660,7 @@ function createCandle(open) {
 }
 
 function initializeChart() {
-  chartMarket = "XAUUSD";
+  chartMarket = "BTCUSD";
 
   chartCandles = [];
 
@@ -871,7 +871,7 @@ async function placeTrade(direction) {
   state.busy = true;
   renderBalance();
 
-  const market = "XAUUSD";
+  const market = "BTCUSD";
   const tradeDirection = direction.toLowerCase();
 
   try {
@@ -904,7 +904,7 @@ async function placeTrade(direction) {
 
     const trade = {
       direction: direction.toUpperCase(),
-      market: "Gold",
+      market: "BTCUSD",
       stake,
       entryPrice: Number(created.entryPrice),
       result: "PENDING",
@@ -961,7 +961,7 @@ trade.profit = Number(settlement.profit || 0);
 
     if (accountType === "demo") {
       if (won) {
-        state.demoBalance += Number(settled.return || 0);
+        state.demoBalance += Number(settlement.return || 0);
       }
 
       state.trades.unshift(trade);
