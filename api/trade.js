@@ -95,16 +95,17 @@ const payoutPercent = payoutData.payoutPercent;
 
     if (accountType === "demo") {
       const result = await supabaseAdmin.rpc(
-        "place_quickpesa_trade",
-        {
-          p_user_id: userData.user.id,
-          p_account_type: "demo",
-          p_market: market,
-          p_direction: direction,
-          p_stake: amount,
-          p_entry_price: entryPrice
-        }
-      );
+  "place_quickpesa_trade",
+  {
+    p_user_id: userData.user.id,
+    p_account_type: "demo",
+    p_market: market,
+    p_direction: direction,
+    p_stake: amount,
+    p_entry_price: entryPrice,
+    p_payout_percent: payoutPercent
+  }
+);
 
       tradeId = result.data;
       error = result.error;
