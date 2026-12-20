@@ -763,13 +763,14 @@ function moveCandles() {
 }
 
 
+
 function updatePrice() {
   if ($("currentPrice")) {
     $("currentPrice").textContent = formatPrice(chartPrice);
   }
 
   if ($("selectedMarket")) {
-    $("selectedMarket").textContent = "Gold";
+    $("selectedMarket").textContent = "BTC/USD";
   }
 
   if ($("summaryPrice")) {
@@ -780,6 +781,7 @@ function updatePrice() {
     $("marketChange").textContent = "Live market";
   }
 }
+
 // ============================================
 // STAKE CONTROLS
 // ============================================
