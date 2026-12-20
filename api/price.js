@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
 
   try {
     const response = await fetch(
-      "https://api.gold-api.com/price/XAU",
+      "https://api.coinbase.com/v2/prices/BTC-USD/spot",
       {
         method: "GET",
         headers: {
@@ -18,34 +18,34 @@ module.exports = async (req, res) => {
       }
     );
 
-    const result = await response.json();
-
     if (!response.ok) {
       return res.status(502).json({
-        error: "Gold price provider failed",
+        error: "Bitcoin price provider failed",
         status: response.status
       });
     }
 
-    const price = Number(result.price);
+    const result = await response.json();
+    const price = Number(result.data?.amount);
 
     if (!Number.isFinite(price) || price <= 0) {
       return res.status(502).json({
-        error: "Invalid Gold price response",
-        response: result
+        error: "Invalid Bitcoin price response"
       });
     }
 
     return res.status(200).json({
-      market: "Gold",
-      price: price,
-      currency: result.currency || "USD",
-      updatedAt: result.updatedAt || null
+      market: "BTCUSD",
+      price,
+      currency: result.data.currency || "USD",
+      updatedAt: new Date().toISOString()
     });
 
   } catch (error) {
+    console.error("Bitcoin price error:", error);
+
     return res.status(502).json({
-      error: "Unable to fetch Gold price"
+      error: "Unable to fetch Bitcoin price"
     });
   }
 };
