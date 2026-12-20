@@ -20,13 +20,18 @@ module.exports = async function calculateBitcoinPayout() {
 
   const candles = await response.json();
 
-  if (!Array.isArray(candles) || candles.length < 10) {
-    throw new Error("Insufficient Bitcoin candle data");
+  if (!Array.isArray(candles)) {
+    throw new Error("Invalid Bitcoin candle response");
   }
 
   const ordered = candles
-    .filter(c => Array.isArray(c) && Number(c[4]) > 0)
-    .sort((a, b) => a[0] - b[0]);
+    .filter(c =>
+      Array.isArray(c) &&
+      Number.isFinite(Number(c[0])) &&
+      Number.isFinite(Number(c[4])) &&
+      Number(c[4]) > 0
+    )
+    .sort((a, b) => Number(a[0]) - Number(b[0]));
 
   if (ordered.length < 10) {
     throw new Error("Insufficient valid Bitcoin prices");
@@ -39,12 +44,10 @@ module.exports = async function calculateBitcoinPayout() {
     const previous = Number(ordered[i - 1][4]);
     const current = Number(ordered[i][4]);
 
-    if (previous > 0 && current > 0) {
-      totalMovement +=
-        Math.abs((current - previous) / previous) * 100;
+    totalMovement +=
+      Math.abs((current - previous) / previous) * 100;
 
-      count++;
-    }
+    count++;
   }
 
   if (count === 0) {
@@ -53,7 +56,6 @@ module.exports = async function calculateBitcoinPayout() {
 
   const volatility = totalMovement / count;
 
-  // Initial configurable payout model.
   const rawPayout = 300 - (volatility * 500);
 
   const payoutPercent = Math.max(
